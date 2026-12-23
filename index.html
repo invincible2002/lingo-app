@@ -600,38 +600,193 @@
       showToast(ok ? 'Vibration triggered! (Felt on supported phones)' : 'Shake fallback active — vibration API not supported on this device.', 'info');
     }
 
-    let activeSpeechBtnId = null;
-    function speakText(text, langCode = 'es-ES', rate = 0.92, btnEl = null) {
-      if (btnEl) {
-        btnEl.classList.add('is-playing');
-        setTimeout(() => btnEl.classList.remove('is-playing'), Math.min(2600, Math.max(900, text.length * 95)));
-      }
-      if (state.muted || state.voiceEnabled === false) return false;
+    const LANG_NAMES = { es: 'spanish', fr: 'french', ja: 'japanese', hi: 'hindi', ta: 'tamil', te: 'telugu', en: 'english' };
+    const COURSE_SAMPLE_WORDS = { es: 'Hola, ¿cómo estás?', fr: 'Bonjour !', ja: 'こんにちは', hi: 'नमस्ते', ta: 'வணக்கம்', te: 'నమస్కారం' };
+
+    let cachedVoices = [];
+    let ttsAudioEl = null;
+    let serverTtsDisabled = false;
+    let speakTimer = null;
+
+    function refreshVoices() {
       try {
         if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = langCode;
-          utter.rate = rate;
-          const voices = window.speechSynthesis.getVoices();
-          const prefix = langCode.split('-')[0].toLowerCase();
-          const match = voices.find(v => v.lang.toLowerCase() === langCode.toLowerCase()) ||
-                        voices.find(v => v.lang.toLowerCase().startsWith(prefix));
-          if (match) utter.voice = match;
-          utter.onend = () => { if (btnEl) btnEl.classList.remove('is-playing'); };
-          utter.onerror = () => { if (btnEl) btnEl.classList.remove('is-playing'); };
-          window.speechSynthesis.speak(utter);
-          return true;
+          const v = window.speechSynthesis.getVoices();
+          if (v && v.length > 0) cachedVoices = v;
         }
       } catch (e) {}
-      playTone(440, 0.08, 'sine', 0.06, 0);
-      playTone(554, 0.1, 'sine', 0.06, 0.09);
-      return false;
     }
 
-    // Pre-warm voices
     if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.getVoices(); } catch (e) {}
+      refreshVoices();
+      try {
+        if (typeof window.speechSynthesis.addEventListener === 'function') {
+          window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+        } else {
+          window.speechSynthesis.onvoiceschanged = refreshVoices;
+        }
+      } catch (e) {}
+    }
+
+    function getSharedAudioEl() {
+      if (!ttsAudioEl && typeof Audio !== 'undefined') {
+        ttsAudioEl = new Audio();
+        ttsAudioEl.preload = 'none';
+      }
+      return ttsAudioEl;
+    }
+
+    function stripForSpeech(raw) {
+      const str = String(raw || '');
+      const parenMatch = str.match(/\(([^)]+)\)/);
+      const romanFallback = parenMatch ? parenMatch[1].trim() : '';
+      const clean = str
+        .replace(/\s*\([^)]*\)/g, '')
+        .replace(/[¿¡]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return { clean: clean || romanFallback || str.trim(), romanFallback };
+    }
+
+    function findBestVoice(langCode) {
+      refreshVoices();
+      if (!cachedVoices.length) return null;
+      const target = String(langCode || 'en-US').toLowerCase().replace('_', '-');
+      const prefix = target.split('-')[0];
+      const langName = LANG_NAMES[prefix] || '';
+      return cachedVoices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-') === target) ||
+             cachedVoices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(prefix + '-')) ||
+             cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+             (langName ? cachedVoices.find(v => (v.name || '').toLowerCase().includes(langName)) : null) ||
+             null;
+    }
+
+    function speakViaWebSpeech(cleanText, romanFallback, langCode, rate, btnEl, opts = {}) {
+      const stopAnim = () => { if (btnEl) btnEl.classList.remove('is-playing'); };
+      try {
+        if (!('speechSynthesis' in window)) {
+          stopAnim();
+          if (!opts.silent) showToast('Audio not supported in this browser.', 'info');
+          playTone(440, 0.08, 'sine', 0.06, 0);
+          playTone(554, 0.1, 'sine', 0.06, 0.09);
+          return false;
+        }
+        const synth = window.speechSynthesis;
+        const match = findBestVoice(langCode);
+        const useText = match ? cleanText : (romanFallback || cleanText);
+        const utter = new SpeechSynthesisUtterance(useText);
+        utter.lang = match ? match.lang : langCode;
+        if (match) utter.voice = match;
+        utter.rate = match ? rate : Math.min(rate, 0.84);
+        utter.volume = 1;
+        utter.onend = stopAnim;
+        utter.onerror = (ev) => {
+          stopAnim();
+          if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) return;
+          if (!opts.silent) {
+            showToast('No speech voice found on this device for this language.', 'info');
+          }
+          playTone(440, 0.08, 'sine', 0.06, 0);
+          playTone(554, 0.1, 'sine', 0.06, 0.09);
+        };
+
+        // Keep reference alive so Chromium doesn't GC utterance mid-sentence
+        window.__lingoActiveUtterance = utter;
+
+        if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+        const needsCancel = synth.speaking || synth.pending;
+        if (needsCancel) {
+          try { synth.cancel(); } catch (e) {}
+        }
+        try { if (synth.paused) synth.resume(); } catch (e) {}
+
+        const doSpeak = () => {
+          try {
+            synth.resume();
+            synth.speak(utter);
+          } catch (e) {
+            stopAnim();
+          }
+        };
+
+        // Delay slightly after cancel() to avoid Chromium swallowing the next utterance
+        if (needsCancel) {
+          speakTimer = setTimeout(doSpeak, 45);
+        } else {
+          doSpeak();
+        }
+        return true;
+      } catch (e) {
+        stopAnim();
+        return false;
+      }
+    }
+
+    function speakText(text, langCode = 'es-ES', rate = 0.92, btnEl = null, opts = {}) {
+      const { clean, romanFallback } = stripForSpeech(text);
+      if (!clean) return false;
+
+      if (state && state.voiceEnabled === false) {
+        if (!opts.silent) showToast('Voice is turned off — enable it in Profile.', 'info');
+        return false;
+      }
+
+      if (btnEl) {
+        btnEl.classList.add('is-playing');
+        setTimeout(() => btnEl.classList.remove('is-playing'), Math.min(3000, Math.max(1000, clean.length * 105)));
+      }
+
+      // Stop any previous speech / audio
+      try { if (ttsAudioEl) { ttsAudioEl.pause(); ttsAudioEl.currentTime = 0; } } catch (e) {}
+
+      // Layer 1: Use serverless /api/tts MP3 stream when hosted over HTTP(S) (works without OS voice packs!)
+      const isHttp = typeof location !== 'undefined' && (location.protocol === 'https:' || location.protocol === 'http:');
+      const canTryServer = isHttp && !serverTtsDisabled && typeof Audio !== 'undefined';
+
+      if (canTryServer) {
+        try {
+          const langPrefix = String(langCode || 'es').toLowerCase().split(/[-_]/)[0];
+          const isSlow = rate < 0.78 ? '1' : '0';
+          const url = `/api/tts?lang=${encodeURIComponent(langPrefix)}&slow=${isSlow}&text=${encodeURIComponent(clean)}`;
+          const audio = getSharedAudioEl();
+          if (audio) {
+            let fellBack = false;
+            const fallbackOnce = () => {
+              if (fellBack) return;
+              fellBack = true;
+              speakViaWebSpeech(clean, romanFallback, langCode, rate, btnEl, opts);
+            };
+            audio.onended = () => { if (btnEl) btnEl.classList.remove('is-playing'); };
+            audio.onerror = fallbackOnce;
+            try { if ('speechSynthesis' in window && window.speechSynthesis.speaking) window.speechSynthesis.cancel(); } catch (e) {}
+            audio.src = url;
+            audio.volume = 1;
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch((err) => {
+                // If autoplay blocked during silent auto-play, don't nag; otherwise fall back to Web Speech
+                if (opts.silent && err && err.name === 'NotAllowedError') {
+                  fellBack = true;
+                  if (btnEl) btnEl.classList.remove('is-playing');
+                  return;
+                }
+                fallbackOnce();
+              });
+            }
+            return true;
+          }
+        } catch (e) {}
+      }
+
+      // Layer 2: Hardened browser Web Speech API fallback
+      return speakViaWebSpeech(clean, romanFallback, langCode, rate, btnEl, opts);
+    }
+
+    function testVoice() {
+      const course = getCourse();
+      const sample = COURSE_SAMPLE_WORDS[course.id] || 'Hello';
+      speakText(sample, course.locale, 0.92, null, { silent: false });
+      showToast(`Playing ${course.name} voice sample...`, 'info');
     }
 
     // =========================================================================
@@ -2494,9 +2649,12 @@
               <div class="flex items-center justify-between py-2.5 gap-3">
                 <div>
                   <div class="font-extrabold text-sm">Voice Pronunciation</div>
-                  <div class="text-xs text-[var(--muted-foreground)] font-semibold">Read target phrases aloud using speech synthesis.</div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-semibold">Clear native word audio (cloud TTS with browser speech fallback).</div>
                 </div>
-                <button onclick="toggleVoice()" class="btn-3d ${state.voiceEnabled === false ? 'btn-outline' : 'btn-green'} px-3.5 py-1.5 text-xs">${state.voiceEnabled === false ? 'Off' : 'On'}</button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="testVoice()" class="btn-3d btn-outline px-2.5 py-1.5 text-xs">Test</button>
+                  <button onclick="toggleVoice()" class="btn-3d ${state.voiceEnabled === false ? 'btn-outline' : 'btn-green'} px-3.5 py-1.5 text-xs">${state.voiceEnabled === false ? 'Off' : 'On'}</button>
+                </div>
               </div>
               <div class="flex items-center justify-between py-2.5 gap-3">
                 <div>
@@ -3443,6 +3601,14 @@
       } else if (ex.kind === 'pairs') {
         lessonState.pairLeft = shuffle(ex.pairs.map((p, i) => ({ id: i, text: p[0] })));
         lessonState.pairRight = shuffle(ex.pairs.map((p, i) => ({ id: i, text: p[1] })));
+      }
+
+      if (ex.kind === 'listen' && ex.audio) {
+        setTimeout(() => {
+          if (lessonState && !lessonState.feedback && lessonState.queue[0] === ex) {
+            speakText(ex.audio, lessonState.locale, 0.92, null, { silent: true });
+          }
+        }, 160);
       }
     }
 
