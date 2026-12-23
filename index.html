@@ -214,6 +214,7 @@
       border-color: var(--duo-red);
       box-shadow: 0 3px 0 var(--duo-red-dark);
       color: var(--foreground);
+      animation: shake 0.38s ease;
     }
     .duo-card.is-disabled {
       cursor: default;
@@ -517,6 +518,11 @@
   <!-- Floating Toast Notifications -->
   <div id="toast-root" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[110] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-md"></div>
 
+  <!-- Hidden WebKit switch control for native iOS/iPadOS 17.4+/18+ Taptic Engine haptics -->
+  <label id="ios-haptic-trigger" for="ios-haptic-switch" aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;">
+    <input id="ios-haptic-switch" type="checkbox" switch tabindex="-1" />
+  </label>
+
   <script>
     // =========================================================================
     // AUDIO ENGINE (Web Audio API + Web Speech API)
@@ -583,24 +589,63 @@
       }
     };
 
-    function triggerVibrate(pattern = [90, 45, 90]) {
-      if (typeof state !== 'undefined' && state && state.vibrationEnabled === false) return false;
+    function getNativeVibrateFn() {
+      if (typeof navigator === 'undefined') return null;
+      const fn = navigator.vibrate || navigator.webkitVibrate || navigator.mozVibrate || navigator.msVibrate;
+      return typeof fn === 'function' ? fn.bind(navigator) : null;
+    }
+
+    function isIosSafariDevice() {
+      if (typeof navigator === 'undefined') return false;
+      const ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function triggerIosSwitchHaptic(doublePulse = false) {
       try {
-        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          return navigator.vibrate(pattern);
+        const lbl = document.getElementById('ios-haptic-trigger');
+        if (!lbl || typeof lbl.click !== 'function') return false;
+        lbl.click();
+        if (doublePulse) {
+          setTimeout(() => { try { lbl.click(); } catch (e) {} }, 110);
         }
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function triggerVibrate(pattern = [160, 60, 160]) {
+      if (typeof state !== 'undefined' && state && state.vibrationEnabled === false) return false;
+      const vibrateFn = getNativeVibrateFn();
+      if (vibrateFn) {
+        try {
+          // Clear any queued vibration on Android/Samsung Internet so consecutive wrong answers always buzz cleanly
+          if (Array.isArray(pattern)) vibrateFn(0);
+          const ok = vibrateFn(pattern);
+          if (ok !== false) return 'vibrate-api';
+        } catch (e) {}
+      }
+      if (isIosSafariDevice() && triggerIosSwitchHaptic(Array.isArray(pattern) && pattern.length > 1)) {
+        return 'ios-taptic';
+      }
       return false;
     }
 
     function vibrateWrong(isPair = false) {
-      return triggerVibrate(isPair ? [70, 35, 70] : [110, 45, 110]);
+      // Strong, unmistakable double-buzz on phones & tablets when wrong option is submitted
+      return triggerVibrate(isPair ? [110, 45, 110] : [180, 60, 180]);
     }
 
     function testVibration() {
-      const ok = triggerVibrate([80, 40, 120]);
+      const mode = triggerVibrate([160, 60, 180]);
       SFX.tap();
-      showToast(ok ? 'Vibration triggered! (Felt on supported phones)' : 'Shake fallback active — vibration API not supported on this device.', 'info');
+      const msg = mode === 'vibrate-api'
+        ? 'Vibration triggered! (Make sure device isn’t in silent/DND vibrate-off mode.)'
+        : mode === 'ios-taptic'
+        ? 'Triggered iOS/iPadOS haptic pulse + shake fallback.'
+        : 'Shake animation fallback active (desktop browsers don’t have a vibration motor).';
+      showToast(msg, 'info');
     }
 
     const LANG_NAMES = { es: 'spanish', fr: 'french', ja: 'japanese', hi: 'hindi', ta: 'tamil', te: 'telugu', en: 'english' };
@@ -3871,8 +3916,8 @@
           }
           return;
         } else {
-          SFX.wrong();
           vibrateWrong(true);
+          SFX.wrong();
           renderLesson();
           const lEl = document.getElementById(`pair-l-${lId}`);
           const rEl = document.getElementById(`pair-r-${rId}`);
@@ -3926,6 +3971,9 @@
         solution = ex.answer;
       }
 
+      // Fire haptic vibration synchronously FIRST inside the click/tap gesture so mobile & tablet browsers never drop it
+      if (!ok) vibrateWrong(false);
+
       lessonState.attempts += 1;
       recordAnsweredExercise(ex, userAnswerLabel, solution, ok);
 
@@ -3948,7 +3996,6 @@
       } else {
         lessonState.combo = 0;
         SFX.wrong();
-        vibrateWrong(false);
         if (lessonState.mode !== 'practice' && state.hearts > 0) {
           state.hearts = Math.max(0, state.hearts - 1);
           saveState();
@@ -3968,11 +4015,11 @@
 
     function skipExercise() {
       if (!lessonState || lessonState.feedback) return;
+      vibrateWrong(false);
       const ex = lessonState.queue[0];
       const sol = Array.isArray(ex.answer) ? ex.answer.join(' ') : (ex.answer || '');
       lessonState.combo = 0;
       SFX.wrong();
-      vibrateWrong(false);
       recordAnsweredExercise(ex, '(Skipped)', sol, false);
       lessonState.feedback = {
         ok: false,
