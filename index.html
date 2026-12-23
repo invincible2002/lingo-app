@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>lingo — Learn a language for free</title>
   <meta name="description" content="Interactive language learning clone inspired by Duolingo with Spanish, French, Japanese, Hindi, Tamil, and Telugu courses, learner profiles, daily quests, leagues, streaks, hearts, and shop." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='10' width='44' height='48' rx='20' fill='%2358CC02'/%3E%3Ccircle cx='24' cy='28' r='8' fill='%23fff'/%3E%3Ccircle cx='40' cy='28' r='8' fill='%23fff'/%3E%3Ccircle cx='24' cy='28' r='4' fill='%23111827'/%3E%3Ccircle cx='40' cy='28' r='4' fill='%23111827'/%3E%3Cpath d='M27 36 L37 36 L32 43 Z' fill='%23FFC800'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:image" content="/logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Standalone Light & Dark Mode Theme Tokens for Web/Vercel */
@@ -462,7 +464,7 @@
     <!-- Desktop Left Sidebar -->
     <aside class="hidden lg:flex lg:flex-col lg:w-60 xl:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[var(--background)] border-r border-[var(--border)] px-4 py-6 z-30">
       <div class="flex items-center gap-2.5 px-3 mb-7 cursor-pointer" onclick="setTab('learn')">
-        <div id="brand-owl" class="w-10 h-10 shrink-0"></div>
+        <img id="brand-logo" src="/logo.png" alt="lingo logo" class="w-10 h-10 rounded-xl shadow-sm object-contain shrink-0" />
         <span class="text-2xl font-black tracking-tight" style="color: var(--duo-green);">lingo</span>
       </div>
       <nav id="desktop-nav" class="flex flex-col gap-1.5 flex-1"></nav>
@@ -479,6 +481,7 @@
     <!-- Mobile Top Header -->
     <header class="lg:hidden sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)] px-3 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
+        <img id="mobile-brand-logo" src="/logo.png" alt="lingo logo" onclick="setTab('learn')" class="w-8 h-8 rounded-lg object-contain shrink-0 cursor-pointer" />
         <button onclick="openCoursePicker()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-extrabold text-sm cursor-pointer">
           <span id="mobile-flag" class="text-lg leading-none"></span>
           <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
@@ -1710,8 +1713,6 @@
     }
 
     function renderChrome() {
-      document.getElementById('brand-owl').innerHTML = renderOwl('happy', state.equippedOutfit);
-
       // Desktop nav
       document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => `
         <button class="nav-item ${state.activeTab === item.id ? 'active' : ''}" onclick="setTab('${item.id}')">
