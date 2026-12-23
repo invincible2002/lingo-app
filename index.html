@@ -580,6 +580,26 @@
       }
     };
 
+    function triggerVibrate(pattern = [90, 45, 90]) {
+      if (typeof state !== 'undefined' && state && state.vibrationEnabled === false) return false;
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          return navigator.vibrate(pattern);
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function vibrateWrong(isPair = false) {
+      return triggerVibrate(isPair ? [70, 35, 70] : [110, 45, 110]);
+    }
+
+    function testVibration() {
+      const ok = triggerVibrate([80, 40, 120]);
+      SFX.tap();
+      showToast(ok ? 'Vibration triggered! (Felt on supported phones)' : 'Shake fallback active — vibration API not supported on this device.', 'info');
+    }
+
     let activeSpeechBtnId = null;
     function speakText(text, langCode = 'es-ES', rate = 0.92, btnEl = null) {
       if (btnEl) {
@@ -1284,6 +1304,25 @@
         </div>`;
     }
 
+    function applyTheme(mode = 'system') {
+      try {
+        const root = document.documentElement;
+        root.classList.remove('dark', 'light');
+        if (mode === 'dark') root.classList.add('dark');
+        else if (mode === 'light') root.classList.add('light');
+      } catch (e) {}
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return 'Just now';
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      const days = Math.floor(diff / 86400);
+      return days === 1 ? 'Yesterday' : `${days}d ago`;
+    }
+
     function createDefaultState(overrides = {}) {
       const id = overrides.id || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
       return {
@@ -1295,6 +1334,9 @@
         avatarEmoji: '🦊',
         avatarColor: 'green',
         joinedDate: getJoinLabel(),
+        lastActiveAt: Date.now(),
+        pin: '',
+        theme: 'system',
         profileCreated: false,
         hideProfileBanner: false,
         dailyGoal: 20,
@@ -1313,10 +1355,14 @@
         doubleXpUntil: 0,
         completedNodes: {}, // { 'es-1': 1 }
         mistakes: [],
+        answeredLog: [], // [{ id, courseId, nodeId, lessonTitle, kind, prompt, target, audio, userAnswer, correctAnswer, ok, timestamp, ex }]
+        answeredStats: { total: 0, correct: 0, wrong: 0 },
+        activeLesson: null, // persisted mid-lesson snapshot for resume
         ownedOutfits: ['classic'],
         equippedOutfit: 'classic',
         muted: false,
         voiceEnabled: true,
+        vibrationEnabled: true,
         totalLessonsCompleted: 0,
         perfectLessons: 0,
         questDate: getTodayStr(),
@@ -1341,6 +1387,14 @@
         merged.dailyDate = today;
         merged.dailyXp = 0;
       }
+      if (!Array.isArray(merged.answeredLog)) merged.answeredLog = [];
+      if (!merged.answeredStats || typeof merged.answeredStats !== 'object') {
+        merged.answeredStats = { total: merged.answeredLog.length, correct: merged.answeredLog.filter(x => x.ok).length, wrong: merged.answeredLog.filter(x => !x.ok).length };
+      }
+      if (typeof merged.vibrationEnabled !== 'boolean') merged.vibrationEnabled = true;
+      if (!merged.theme) merged.theme = 'system';
+      if (typeof merged.pin !== 'string') merged.pin = '';
+      if (!merged.lastActiveAt) merged.lastActiveAt = Date.now();
       if (!merged.handle) merged.handle = '@' + (merged.userName || 'learner').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || '@learner';
       if (merged.userName === 'You') merged.userName = 'Language Learner';
       return merged;
@@ -1348,6 +1402,7 @@
 
     let profileStore = loadStore();
     let state = profileStore.profiles[profileStore.activeProfileId];
+    applyTheme(state.theme);
 
     function loadStore() {
       try {
@@ -1388,16 +1443,24 @@
 
     function saveState() {
       if (!profileStore || !state) return;
+      state.lastActiveAt = Date.now();
       profileStore.profiles[state.id] = state;
       profileStore.activeProfileId = state.id;
       try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profileStore)); } catch (e) {}
     }
 
-    function switchProfile(profileId) {
-      if (!profileStore.profiles[profileId]) return;
+    function switchProfile(profileId, skipPinCheck = false) {
+      const target = profileStore.profiles[profileId];
+      if (!target) return;
+      if (!skipPinCheck && target.id !== state.id && target.pin && target.pin.length === 4) {
+        openPinPromptModal(profileId);
+        return;
+      }
       saveState();
       profileStore.activeProfileId = profileId;
       state = profileStore.profiles[profileId];
+      state.lastActiveAt = Date.now();
+      applyTheme(state.theme);
       try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profileStore)); } catch (e) {}
       SFX.tap();
       closeModal();
@@ -1695,6 +1758,20 @@
             </div>
             <button onclick="openCoursePicker()" class="btn-3d btn-outline px-3 py-1.5 text-xs">Switch Language</button>
           </div>
+          ${state.activeLesson && state.activeLesson.queue && state.activeLesson.queue.length > 0 ? `
+          <div class="rounded-2xl border-2 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:var(--duo-green-soft); border-color:var(--duo-green);">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-xl bg-[var(--card)] border border-[var(--border)]">▶️</div>
+              <div class="min-w-0">
+                <div class="font-black text-sm truncate">Resume saved lesson: ${escapeHtml(state.activeLesson.title)}</div>
+                <div class="text-xs font-semibold text-[var(--muted-foreground)]">${state.activeLesson.completedCount} of ${state.activeLesson.totalInitial} answered · Saved automatically</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="discardSavedLesson()" class="btn-3d btn-outline px-3 py-2 text-xs">Discard</button>
+              <button onclick="resumeSavedLesson()" class="btn-3d btn-green px-4 py-2 text-xs">Resume</button>
+            </div>
+          </div>` : ''}
           ${!state.profileCreated && !state.hideProfileBanner ? `
           <div class="rounded-2xl border-2 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:var(--duo-blue-soft); border-color:var(--duo-blue);">
             <div class="flex items-center gap-3 min-w-0">
@@ -1835,13 +1912,91 @@
     // =========================================================================
     // VIEW 2: PRACTICE HUB
     // =========================================================================
+    let savedAnswerFilter = 'all'; // 'all' | 'correct' | 'wrong'
+    let savedAnswerQuery = '';
+
+    function setSavedFilter(f) {
+      SFX.tap();
+      savedAnswerFilter = f;
+      renderAll();
+    }
+
+    function setSavedQuery(q) {
+      savedAnswerQuery = q || '';
+      const listEl = document.getElementById('saved-answers-list');
+      if (listEl) listEl.innerHTML = buildSavedAnswersListHtml();
+    }
+
+    function buildSavedAnswersListHtml() {
+      const log = Array.isArray(state.answeredLog) ? state.answeredLog : [];
+      const q = savedAnswerQuery.trim().toLowerCase();
+      const filtered = log.filter(item => {
+        if (savedAnswerFilter === 'correct' && !item.ok) return false;
+        if (savedAnswerFilter === 'wrong' && item.ok) return false;
+        if (q) {
+          const hay = `${item.prompt} ${item.target} ${item.userAnswer} ${item.correctAnswer} ${item.lessonTitle}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (filtered.length === 0) {
+        return `<div class="text-center py-6 text-sm font-bold text-[var(--muted-foreground)]">${log.length === 0 ? 'No saved answers yet — complete a question in any lesson and it will be saved here automatically!' : 'No answers match your current filter.'}</div>`;
+      }
+      return filtered.slice(0, 40).map(item => {
+        const c = COURSES[item.courseId] || getCourse();
+        return `
+          <div class="p-3.5 rounded-2xl border-2 bg-[var(--background)] flex items-start justify-between gap-3" style="border-color:${item.ok ? 'rgba(88,204,2,0.45)' : 'rgba(255,75,75,0.45)'}">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
+                <span>${c.flag}</span>
+                <span class="px-2 py-0.5 rounded-full text-white" style="background:${item.ok ? 'var(--duo-green)' : 'var(--duo-red)'}">${item.ok ? 'Correct' : 'Missed'}</span>
+                <span class="text-[var(--muted-foreground)] truncate">${escapeHtml(item.lessonTitle || c.name)}</span>
+                <span class="text-[var(--muted-foreground)]">· ${formatRelativeTime(item.timestamp)}</span>
+              </div>
+              <div class="font-black text-sm leading-snug">${escapeHtml(item.target || item.prompt)}</div>
+              <div class="text-xs font-bold flex flex-wrap gap-x-3 gap-y-0.5">
+                <span class="text-[var(--muted-foreground)]">You: <span style="color:${item.ok ? 'var(--duo-green-dark)' : 'var(--duo-red-dark)'}">${escapeHtml(item.userAnswer || '—')}</span></span>
+                ${!item.ok && item.correctAnswer ? `<span class="text-[var(--muted-foreground)]">Correct: <span class="text-[var(--foreground)] font-black">${escapeHtml(item.correctAnswer)}</span></span>` : ''}
+              </div>
+            </div>
+            ${item.audio ? `<button onclick="speakText('${escapeJs(item.audio)}', '${c.locale}', 0.9, this)" class="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white cursor-pointer" style="background:var(--duo-blue)" title="Listen">${ICONS.speaker}</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function practiceSavedAnswers() {
+      const log = (state.answeredLog || []).filter(item => item.ex && item.ex.kind);
+      if (log.length === 0) { startPracticeSession(); return; }
+      const unique = [];
+      const seen = new Set();
+      for (const item of log) {
+        const key = `${item.prompt}|${item.target}|${item.kind}`;
+        if (!seen.has(key)) { seen.add(key); unique.push({ ...item.ex, _isRetry: false }); }
+        if (unique.length >= 5) break;
+      }
+      startLesson({ id: 'saved-review', title: 'Saved Answers Review', xp: 15, exercises: unique }, '#1CB0F6', getCourse().locale, 'practice');
+    }
+
+    function clearSavedAnswers() {
+      SFX.tap();
+      state.answeredLog = [];
+      saveState();
+      renderAll();
+      showToast('Saved answer history cleared.', 'info');
+    }
+
     function renderPracticeView(el) {
       const course = getCourse();
+      const totalSaved = (state.answeredLog || []).length;
+      const stats = state.answeredStats || { total: 0, correct: 0, wrong: 0 };
+      const acc = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+
       el.innerHTML = `
-        <div class="space-y-5">
+        <div class="space-y-5 pb-8">
           <div>
             <h1 class="text-2xl font-black">Practice Hub</h1>
-            <p class="text-sm font-semibold text-[var(--muted-foreground)] mt-1">Sharpen your ${course.name} skills, refill hearts, and crush past mistakes.</p>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)] mt-1">Sharpen your ${course.name} skills, refill hearts, and revisit every saved answer.</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1873,6 +2028,35 @@
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-green-soft)">${ICONS.dumbbell}</div>
               </div>
               <button onclick="startPracticeSession()" class="btn-3d btn-green py-3 text-xs w-full">Start Rapid Drill</button>
+            </div>
+          </div>
+
+          <!-- Saved Answers History -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-black">Saved Answers <span class="text-xs font-black ml-1 px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] tabular-nums">${totalSaved}</span></h2>
+                <p class="text-xs font-semibold text-[var(--muted-foreground)] mt-0.5">Lifetime: ${stats.total} answered · ${stats.correct} correct (${acc}% accuracy)</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${totalSaved > 0 ? `<button onclick="practiceSavedAnswers()" class="btn-3d btn-blue px-3 py-1.5 text-xs">Practice Saved</button>` : ''}
+                ${totalSaved > 0 ? `<button onclick="clearSavedAnswers()" class="btn-3d btn-outline px-3 py-1.5 text-xs" style="color:var(--duo-red)">Clear</button>` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              ${['all', 'correct', 'wrong'].map(f => `
+                <button onclick="setSavedFilter('${f}')" class="duo-card px-3 py-1.5 text-xs font-black ${savedAnswerFilter === f ? 'is-selected' : ''}">
+                  ${f === 'all' ? 'All' : f === 'correct' ? '✓ Correct' : '✕ Missed'}
+                </button>
+              `).join('')}
+              <input type="text" placeholder="Search saved answers..." value="${escapeHtml(savedAnswerQuery)}"
+                oninput="setSavedQuery(this.value)"
+                class="flex-1 min-w-[160px] rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+            </div>
+
+            <div id="saved-answers-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              ${buildSavedAnswersListHtml()}
             </div>
           </div>
 
@@ -2176,15 +2360,18 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <h1 class="text-2xl font-black truncate">${escapeHtml(state.userName)}</h1>
                   <span class="px-2 py-0.5 rounded-full text-xs font-extrabold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">${escapeHtml(state.handle || '@learner')}</span>
+                  ${state.pin ? `<span class="px-2 py-0.5 rounded-full text-xs font-black" style="background:var(--duo-gold-soft); color:var(--duo-gold-dark)">🔒 PIN</span>` : ''}
                 </div>
                 ${state.bio ? `<p class="text-sm font-semibold text-[var(--muted-foreground)]">${escapeHtml(state.bio)}</p>` : ''}
-                <p class="text-xs font-bold text-[var(--muted-foreground)]">Joined ${escapeHtml(state.joinedDate || 'Dec 2026')} · Learning ${getCourse().flag} ${getCourse().name} · Sapphire League</p>
+                <p class="text-xs font-bold text-[var(--muted-foreground)]">Joined ${escapeHtml(state.joinedDate || 'Dec 2026')} · Learning ${getCourse().flag} ${getCourse().name} · ${state.answeredStats?.total || 0} saved answers</p>
               </div>
             </div>
-            <div class="flex flex-wrap gap-2 pt-1 border-t border-[var(--border)]">
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
               <button onclick="openProfileModal('edit')" class="btn-3d btn-blue px-4 py-2 text-xs">✏️ Edit Profile</button>
               <button onclick="openProfileModal('create')" class="btn-3d btn-green px-4 py-2 text-xs">+ New Profile</button>
-              ${profileCount > 1 ? `<button onclick="openSwitchProfileModal()" class="btn-3d btn-outline px-4 py-2 text-xs">Switch (${profileCount})</button>` : ''}
+              <button onclick="openSwitchProfileModal()" class="btn-3d btn-outline px-4 py-2 text-xs">👥 Manage (${profileCount})</button>
+              <button onclick="duplicateProfile('${state.id}')" class="btn-3d btn-outline px-3.5 py-2 text-xs">📋 Duplicate</button>
+              <button onclick="setTab('practice')" class="btn-3d btn-outline px-3.5 py-2 text-xs ml-auto">Saved Answers (${(state.answeredLog||[]).length})</button>
             </div>
           </div>
 
@@ -2311,18 +2498,40 @@
                 </div>
                 <button onclick="toggleVoice()" class="btn-3d ${state.voiceEnabled === false ? 'btn-outline' : 'btn-green'} px-3.5 py-1.5 text-xs">${state.voiceEnabled === false ? 'Off' : 'On'}</button>
               </div>
+              <div class="flex items-center justify-between py-2.5 gap-3">
+                <div>
+                  <div class="font-extrabold text-sm">Vibration on Wrong Option</div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-semibold">Haptic buzz on supported phones + shake animation fallback.</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="testVibration()" class="btn-3d btn-outline px-2.5 py-1.5 text-xs">Test</button>
+                  <button onclick="toggleVibration()" class="btn-3d ${state.vibrationEnabled === false ? 'btn-outline' : 'btn-green'} px-3.5 py-1.5 text-xs">${state.vibrationEnabled === false ? 'Off' : 'On'}</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between py-2.5 gap-3">
+                <div>
+                  <div class="font-extrabold text-sm">Appearance Theme</div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-semibold">Match system or force light / dark mode for this profile.</div>
+                </div>
+                <div class="flex gap-1.5">
+                  ${['system', 'light', 'dark'].map(t => `
+                    <button onclick="setTheme('${t}')" class="duo-card px-2.5 py-1.5 text-xs font-black capitalize ${(state.theme || 'system') === t ? 'is-selected' : ''}">${t === 'system' ? 'Auto' : t === 'light' ? '☀️ Light' : '🌙 Dark'}</button>
+                  `).join('')}
+                </div>
+              </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <div class="flex flex-wrap gap-2">
-                <button onclick="exportBackup()" class="btn-3d btn-outline px-3.5 py-2 text-xs">⬇ Export Backup</button>
-                <label class="btn-3d btn-outline px-3.5 py-2 text-xs cursor-pointer">
-                  ⬆ Import Backup
+                <button onclick="exportSingleProfile('${state.id}')" class="btn-3d btn-outline px-3 py-2 text-xs">⬇ Export This Profile</button>
+                <button onclick="exportBackup()" class="btn-3d btn-outline px-3 py-2 text-xs">⬇ All Profiles</button>
+                <label class="btn-3d btn-outline px-3 py-2 text-xs cursor-pointer">
+                  ⬆ Import JSON
                   <input type="file" accept="application/json" onchange="importBackup(event)" class="hidden" />
                 </label>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button onclick="confirmResetProgress()" class="btn-3d btn-outline px-3.5 py-2 text-xs" style="color:var(--duo-red)">Reset Progress</button>
-                ${profileCount > 1 ? `<button onclick="confirmDeleteProfile()" class="btn-3d btn-red px-3.5 py-2 text-xs">Delete Profile</button>` : ''}
+                ${profileCount > 1 ? `<button onclick="confirmDeleteProfile('${state.id}')" class="btn-3d btn-red px-3.5 py-2 text-xs">Delete Profile</button>` : ''}
               </div>
             </div>
           </div>
@@ -2345,17 +2554,54 @@
       renderAll();
     }
 
+    function toggleVibration() {
+      state.vibrationEnabled = state.vibrationEnabled === false ? true : false;
+      if (state.vibrationEnabled) triggerVibrate([60, 30, 60]);
+      SFX.tap();
+      saveState();
+      renderAll();
+      showToast(`Vibration ${state.vibrationEnabled ? 'enabled' : 'disabled'}.`, 'info');
+    }
+
+    function setTheme(mode) {
+      state.theme = mode;
+      applyTheme(mode);
+      SFX.tap();
+      saveState();
+      renderAll();
+    }
+
+    function exportSingleProfile(profileId) {
+      const p = profileStore.profiles[profileId];
+      if (!p) return;
+      try {
+        const slug = (p.userName || 'profile').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || 'profile';
+        const payload = { activeProfileId: p.id, profiles: { [p.id]: p } };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lingo-${slug}-${getTodayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        SFX.buy();
+        showToast(`Exported ${p.userName}!`, 'green');
+      } catch (e) {
+        showToast('Export failed on this browser.', 'red');
+      }
+    }
+
     function exportBackup() {
       try {
         const blob = new Blob([JSON.stringify(profileStore, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `lingo-backup-${getTodayStr()}.json`;
+        a.download = `lingo-all-profiles-${getTodayStr()}.json`;
         a.click();
         URL.revokeObjectURL(url);
         SFX.buy();
-        showToast('Backup downloaded!', 'green');
+        showToast('All profiles backup downloaded!', 'green');
       } catch (e) {
         showToast('Export failed on this browser.', 'red');
       }
@@ -2368,18 +2614,29 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (!parsed || !parsed.profiles || typeof parsed.profiles !== 'object') throw new Error('Invalid backup');
-          const cleaned = {};
-          for (const [id, p] of Object.entries(parsed.profiles)) cleaned[id] = normalizeProfile({ ...p, id });
-          const activeId = cleaned[parsed.activeProfileId] ? parsed.activeProfileId : Object.keys(cleaned)[0];
-          profileStore = { activeProfileId: activeId, profiles: cleaned };
-          state = profileStore.profiles[activeId];
+          const incoming = parsed && parsed.profiles && typeof parsed.profiles === 'object'
+            ? parsed.profiles
+            : (parsed && parsed.userName ? { [parsed.id || ('imp_' + Date.now())]: parsed } : null);
+          if (!incoming) throw new Error('Invalid backup');
+          let added = 0;
+          let lastId = state.id;
+          for (const [id, p] of Object.entries(incoming)) {
+            const targetId = id;
+            profileStore.profiles[targetId] = normalizeProfile({ ...p, id: targetId });
+            lastId = targetId;
+            added++;
+          }
+          if (added === 0) throw new Error('No profiles found');
+          profileStore.activeProfileId = lastId;
+          state = profileStore.profiles[lastId];
+          applyTheme(state.theme);
           saveState();
           SFX.chest();
           renderAll();
-          showToast('Backup restored successfully!', 'green');
+          showToast(`Imported ${added} profile${added > 1 ? 's' : ''} (merged safely)!`, 'green');
         } catch (err) {
           SFX.wrong();
+          vibrateWrong(false);
           showToast('Could not read backup JSON file.', 'red');
         }
       };
@@ -2534,27 +2791,33 @@
     }
 
     // =========================================================================
-    // PROFILE CREATION, EDITING & SWITCHING MODALS
+    // PROFILE CREATION, EDITING, DUPLICATION, PIN LOCK & MANAGER MODALS
     // =========================================================================
     let profileDraft = null;
+    let profileManagerQuery = '';
 
-    function openProfileModal(mode = 'create') {
+    function openProfileModal(mode = 'create', targetProfileId = null) {
       SFX.tap();
       const isEdit = mode === 'edit';
+      const target = isEdit ? (profileStore.profiles[targetProfileId || state.id] || state) : null;
       profileDraft = isEdit
         ? {
             mode: 'edit',
-            userName: state.userName || '',
-            handle: state.handle || '',
-            bio: state.bio || '',
-            avatarType: state.avatarType || 'owl',
-            avatarEmoji: state.avatarEmoji || '🦊',
-            avatarColor: state.avatarColor || 'green',
-            dailyGoal: state.dailyGoal || 20,
-            currentCourse: state.currentCourse || 'es'
+            targetId: target.id,
+            userName: target.userName || '',
+            handle: target.handle || '',
+            bio: target.bio || '',
+            avatarType: target.avatarType || 'owl',
+            avatarEmoji: target.avatarEmoji || '🦊',
+            avatarColor: target.avatarColor || 'green',
+            dailyGoal: target.dailyGoal || 20,
+            currentCourse: target.currentCourse || 'es',
+            theme: target.theme || 'system',
+            pin: target.pin || ''
           }
         : {
             mode: 'create',
+            targetId: null,
             userName: '',
             handle: '',
             bio: '',
@@ -2562,7 +2825,9 @@
             avatarEmoji: '🦊',
             avatarColor: 'blue',
             dailyGoal: 20,
-            currentCourse: state.currentCourse || 'ta'
+            currentCourse: state.currentCourse || 'ta',
+            theme: state.theme || 'system',
+            pin: ''
           };
       renderProfileModal();
     }
@@ -2570,14 +2835,15 @@
     function renderProfileModal() {
       if (!profileDraft) return;
       const isEdit = profileDraft.mode === 'edit';
-      const previewObj = { ...profileDraft, equippedOutfit: isEdit ? state.equippedOutfit : 'classic' };
+      const targetProfile = isEdit ? (profileStore.profiles[profileDraft.targetId] || state) : null;
+      const previewObj = { ...profileDraft, equippedOutfit: targetProfile ? targetProfile.equippedOutfit : 'classic' };
       document.getElementById('modal-root').innerHTML = `
         <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
           <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-lg shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
               <div>
                 <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-blue)">${isEdit ? 'Edit Learner' : 'Welcome to lingo'}</div>
-                <h2 class="text-xl font-black">${isEdit ? 'Edit your profile' : 'Create a profile'}</h2>
+                <h2 class="text-xl font-black">${isEdit ? 'Edit profile' : 'Create a profile'}</h2>
               </div>
               <button onclick="closeModal()" class="text-xl font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2">✕</button>
             </div>
@@ -2626,12 +2892,20 @@
                 </div>
               </div>
 
-              <!-- Motto / Bio -->
-              <div class="space-y-1">
-                <label for="pf-bio" class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Learning Motto (optional)</label>
-                <input id="pf-bio" type="text" maxlength="80" placeholder="e.g. Speaking Tamil & Spanish by summer!" value="${escapeHtml(profileDraft.bio)}"
-                  oninput="profileDraft.bio=this.value"
-                  class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+              <!-- Motto & Optional PIN -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="space-y-1 sm:col-span-2">
+                  <label for="pf-bio" class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Learning Motto (optional)</label>
+                  <input id="pf-bio" type="text" maxlength="80" placeholder="e.g. Speaking Tamil & Spanish by summer!" value="${escapeHtml(profileDraft.bio)}"
+                    oninput="profileDraft.bio=this.value"
+                    class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+                </div>
+                <div class="space-y-1">
+                  <label for="pf-pin" class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">4-Digit PIN 🔒</label>
+                  <input id="pf-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Optional" value="${escapeHtml(profileDraft.pin)}"
+                    oninput="profileDraft.pin=this.value.replace(/\\D/g,'').slice(0,4);this.value=profileDraft.pin"
+                    class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-bold tracking-widest focus:outline-none focus:border-[var(--duo-blue)]" />
+                </div>
               </div>
 
               <!-- Starting Language (only on create) -->
@@ -2651,7 +2925,7 @@
                 </div>
               </div>` : ''}
 
-              <!-- Daily Goal -->
+              <!-- Daily Goal & Theme -->
               <div class="space-y-1.5">
                 <label class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Daily XP Goal</label>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2659,6 +2933,17 @@
                     <button type="button" onclick="profileDraft.dailyGoal=${g.xp};renderProfileModal()" class="duo-card p-2.5 text-center ${profileDraft.dailyGoal===g.xp?'is-selected':''}">
                       <div class="font-black text-xs">${g.label}</div>
                       <div class="text-[12px] font-bold text-[var(--muted-foreground)]">${g.xp} XP</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Preferred Theme</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${['system', 'light', 'dark'].map(t => `
+                    <button type="button" onclick="profileDraft.theme='${t}';renderProfileModal()" class="duo-card p-2 text-xs font-black text-center ${profileDraft.theme===t?'is-selected':''}">
+                      ${t === 'system' ? 'Auto' : t === 'light' ? '☀️ Light' : '🌙 Dark'}
                     </button>
                   `).join('')}
                 </div>
@@ -2679,9 +2964,19 @@
       const cleanName = (profileDraft.userName || '').trim();
       if (!cleanName) {
         SFX.wrong();
+        vibrateWrong(false);
         showToast('Please enter a display name!', 'red');
         const inp = document.getElementById('pf-name');
         if (inp) inp.focus();
+        return;
+      }
+      const cleanPin = (profileDraft.pin || '').replace(/\D/g, '');
+      if (cleanPin.length > 0 && cleanPin.length !== 4) {
+        SFX.wrong();
+        vibrateWrong(false);
+        showToast('PIN must be 4 digits (or leave blank).', 'red');
+        const pInp = document.getElementById('pf-pin');
+        if (pInp) pInp.focus();
         return;
       }
       let cleanHandle = (profileDraft.handle || '').trim();
@@ -2690,22 +2985,24 @@
       cleanHandle = cleanHandle.replace(/\s+/g, '');
 
       if (profileDraft.mode === 'edit') {
-        state.userName = cleanName;
-        state.handle = cleanHandle;
-        state.bio = (profileDraft.bio || '').trim();
-        state.avatarType = profileDraft.avatarType;
-        state.avatarEmoji = profileDraft.avatarEmoji;
-        state.avatarColor = profileDraft.avatarColor;
-        state.dailyGoal = profileDraft.dailyGoal;
-        state.profileCreated = true;
+        const target = profileStore.profiles[profileDraft.targetId] || state;
+        target.userName = cleanName;
+        target.handle = cleanHandle;
+        target.bio = (profileDraft.bio || '').trim();
+        target.avatarType = profileDraft.avatarType;
+        target.avatarEmoji = profileDraft.avatarEmoji;
+        target.avatarColor = profileDraft.avatarColor;
+        target.dailyGoal = profileDraft.dailyGoal;
+        target.theme = profileDraft.theme || 'system';
+        target.pin = cleanPin;
+        target.profileCreated = true;
+        if (target.id === state.id) applyTheme(target.theme);
         saveState();
         SFX.buy();
         closeModal();
         renderAll();
         showToast('Profile updated!', 'green');
       } else {
-        // Creating a brand new profile!
-        // If current default profile hasn't been customized and user has only 1 starter profile, update vs add:
         const newId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         const newProfile = createDefaultState({
           id: newId,
@@ -2717,6 +3014,8 @@
           avatarColor: profileDraft.avatarColor,
           dailyGoal: profileDraft.dailyGoal,
           currentCourse: profileDraft.currentCourse,
+          theme: profileDraft.theme || 'system',
+          pin: cleanPin,
           profileCreated: true,
           hideProfileBanner: true,
           streak: 1,
@@ -2731,6 +3030,7 @@
         profileStore.profiles[newId] = newProfile;
         profileStore.activeProfileId = newId;
         state = newProfile;
+        applyTheme(state.theme);
         saveState();
         SFX.fanfare();
         fireConfetti();
@@ -2741,69 +3041,178 @@
       profileDraft = null;
     }
 
+    function duplicateProfile(profileId) {
+      const src = profileStore.profiles[profileId];
+      if (!src) return;
+      SFX.buy();
+      const newId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const copy = normalizeProfile({
+        ...JSON.parse(JSON.stringify(src)),
+        id: newId,
+        userName: `${src.userName} Copy`,
+        handle: `${src.handle || '@learner'}2`,
+        pin: '',
+        profileCreated: true,
+        lastActiveAt: Date.now()
+      });
+      profileStore.profiles[newId] = copy;
+      saveState();
+      renderAll();
+      showToast(`Duplicated "${src.userName}"!`, 'green');
+      if (document.getElementById('profile-manager-list')) {
+        document.getElementById('profile-manager-list').innerHTML = buildProfileManagerListHtml();
+      }
+    }
+
+    function buildProfileManagerListHtml() {
+      const q = (profileManagerQuery || '').trim().toLowerCase();
+      const profiles = Object.values(profileStore.profiles)
+        .sort((a, b) => (b.id === state.id ? 1 : 0) - (a.id === state.id ? 1 : 0) || (b.lastActiveAt || 0) - (a.lastActiveAt || 0))
+        .filter(p => !q || `${p.userName} ${p.handle} ${COURSES[p.currentCourse]?.name || ''}`.toLowerCase().includes(q));
+
+      if (profiles.length === 0) {
+        return `<div class="text-center py-6 text-sm font-bold text-[var(--muted-foreground)]">No profiles match "${escapeHtml(profileManagerQuery)}".</div>`;
+      }
+      const canDelete = Object.keys(profileStore.profiles).length > 1;
+      return profiles.map(p => {
+        const active = p.id === state.id;
+        const c = COURSES[p.currentCourse] || COURSES.es;
+        const st = p.answeredStats || { total: 0, correct: 0 };
+        const acc = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
+        return `
+          <div class="rounded-2xl border-2 p-3.5 space-y-2.5 bg-[var(--background)] ${active ? 'border-[var(--duo-blue)]' : 'border-[var(--border)]'}">
+            <div class="flex items-center gap-3">
+              ${renderAvatar(p, 'w-12 h-12', 'text-2xl')}
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-black text-sm truncate">${escapeHtml(p.userName)}</span>
+                  ${p.pin ? `<span class="text-xs font-black" title="PIN protected">🔒</span>` : ''}
+                  ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full text-white" style="background:var(--duo-blue)">Active</span>` : ''}
+                </div>
+                <div class="text-xs font-bold text-[var(--muted-foreground)] truncate">${escapeHtml(p.handle || '')} · ${c.flag} ${c.name} · ${p.xp || 0} XP · 🔥 ${p.streak || 0}</div>
+                <div class="text-xs font-semibold text-[var(--muted-foreground)]">${st.total} answered${st.total > 0 ? ` (${acc}% acc)` : ''} · Active ${formatRelativeTime(p.lastActiveAt)}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)]">
+              ${!active ? `<button onclick="switchProfile('${p.id}')" class="btn-3d btn-blue px-3 py-1.5 text-xs">Switch</button>` : ''}
+              <button onclick="openProfileModal('edit', '${p.id}')" class="btn-3d btn-outline px-2.5 py-1.5 text-xs">✏️ Edit</button>
+              <button onclick="duplicateProfile('${p.id}')" class="btn-3d btn-outline px-2.5 py-1.5 text-xs">📋 Copy</button>
+              <button onclick="exportSingleProfile('${p.id}')" class="btn-3d btn-outline px-2.5 py-1.5 text-xs">⬇ JSON</button>
+              ${canDelete ? `<button onclick="confirmDeleteProfile('${p.id}')" class="btn-3d btn-outline px-2.5 py-1.5 text-xs ml-auto" style="color:var(--duo-red)">Delete</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function openSwitchProfileModal() {
       SFX.tap();
-      const profiles = Object.values(profileStore.profiles);
+      profileManagerQuery = '';
+      const count = Object.keys(profileStore.profiles).length;
       document.getElementById('modal-root').innerHTML = `
         <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
-          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
             <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
-              <h2 class="text-xl font-black">Switch Profile</h2>
+              <div>
+                <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-blue)">Profile Manager</div>
+                <h2 class="text-xl font-black">All Profiles (${count})</h2>
+              </div>
               <button onclick="closeModal()" class="text-xl font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2">✕</button>
             </div>
-            <div class="px-6 py-4 space-y-2.5 overflow-y-auto flex-1">
-              ${profiles.map(p => {
-                const active = p.id === state.id;
-                const c = COURSES[p.currentCourse] || COURSES.es;
-                return `
-                  <button onclick="switchProfile('${p.id}')" class="duo-card w-full p-3 flex items-center gap-3 text-left ${active ? 'is-selected' : ''}">
-                    ${renderAvatar(p, 'w-11 h-11', 'text-xl')}
-                    <div class="min-w-0 flex-1">
-                      <div class="font-black text-sm truncate">${escapeHtml(p.userName)}</div>
-                      <div class="text-xs font-bold text-[var(--muted-foreground)] truncate">${c.flag} ${c.name} · ${p.xp || 0} XP · 🔥 ${p.streak || 0}</div>
-                    </div>
-                    ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full text-white" style="background:var(--duo-blue)">Active</span>` : ''}
-                  </button>
-                `;
-              }).join('')}
+            ${count > 1 ? `
+            <div class="px-6 pt-3 shrink-0">
+              <input type="text" placeholder="Search by name, @username, or language..."
+                oninput="profileManagerQuery=this.value;document.getElementById('profile-manager-list').innerHTML=buildProfileManagerListHtml()"
+                class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+            </div>` : ''}
+            <div id="profile-manager-list" class="px-6 py-4 space-y-3 overflow-y-auto flex-1">
+              ${buildProfileManagerListHtml()}
             </div>
-            <div class="px-6 py-4 border-t border-[var(--border)] shrink-0 flex gap-2">
+            <div class="px-6 py-4 border-t border-[var(--border)] shrink-0 flex gap-2 bg-[var(--card)]">
               <button onclick="openProfileModal('create')" class="btn-3d btn-green flex-1 py-2.5 text-xs">+ Create New Profile</button>
-              <button onclick="closeModal();setTab('profile')" class="btn-3d btn-outline px-4 py-2.5 text-xs">Manage</button>
+              <button onclick="exportBackup()" class="btn-3d btn-outline px-4 py-2.5 text-xs">⬇ Backup All</button>
             </div>
           </div>
         </div>
       `;
     }
 
-    function confirmDeleteProfile() {
-      if (Object.keys(profileStore.profiles).length <= 1) return;
+    function openPinPromptModal(profileId) {
+      const target = profileStore.profiles[profileId];
+      if (!target) return;
+      SFX.tap();
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div id="pin-modal-box" class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-xs text-center space-y-4 shadow-2xl">
+            <div class="flex justify-center">${renderAvatar(target, 'w-16 h-16', 'text-3xl')}</div>
+            <div>
+              <h2 class="text-lg font-black">Enter PIN for ${escapeHtml(target.userName)}</h2>
+              <p class="text-xs font-semibold text-[var(--muted-foreground)] mt-0.5">This profile is locked with a 4-digit PIN.</p>
+            </div>
+            <input id="pin-unlock-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+              onkeydown="if(event.key==='Enter')verifyProfilePin('${profileId}')"
+              class="w-36 mx-auto text-center rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-xl font-black tracking-[0.4em] focus:outline-none focus:border-[var(--duo-blue)]" />
+            <div class="flex gap-2">
+              <button onclick="openSwitchProfileModal()" class="btn-3d btn-outline flex-1 py-2.5 text-xs">Back</button>
+              <button onclick="verifyProfilePin('${profileId}')" class="btn-3d btn-green flex-1 py-2.5 text-xs">Unlock</button>
+            </div>
+          </div>
+        </div>
+      `;
+      setTimeout(() => document.getElementById('pin-unlock-input')?.focus(), 40);
+    }
+
+    function verifyProfilePin(profileId) {
+      const target = profileStore.profiles[profileId];
+      const inp = document.getElementById('pin-unlock-input');
+      if (!target || !inp) return;
+      if (inp.value === target.pin) {
+        switchProfile(profileId, true);
+      } else {
+        SFX.wrong();
+        vibrateWrong(false);
+        const box = document.getElementById('pin-modal-box');
+        if (box) { box.classList.remove('anim-shake'); void box.offsetWidth; box.classList.add('anim-shake'); }
+        inp.value = '';
+        inp.focus();
+        showToast('Incorrect PIN. Try again!', 'red');
+      }
+    }
+
+    function confirmDeleteProfile(targetId) {
+      const id = targetId || state.id;
+      const target = profileStore.profiles[id];
+      if (!target || Object.keys(profileStore.profiles).length <= 1) return;
       document.getElementById('modal-root').innerHTML = `
         <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
           <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
-            <h2 class="text-xl font-black">Delete "${escapeHtml(state.userName)}"?</h2>
-            <p class="text-sm font-semibold text-[var(--muted-foreground)]">This permanently removes this profile and its progress from this browser.</p>
+            <h2 class="text-xl font-black">Delete "${escapeHtml(target.userName)}"?</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">This permanently removes this profile and its saved answers from this browser.</p>
             <div class="flex gap-2.5">
               <button onclick="closeModal()" class="btn-3d btn-outline flex-1 py-2.5 text-xs">Cancel</button>
-              <button onclick="doDeleteProfile()" class="btn-3d btn-red flex-1 py-2.5 text-xs">Delete</button>
+              <button onclick="doDeleteProfile('${id}')" class="btn-3d btn-red flex-1 py-2.5 text-xs">Delete</button>
             </div>
           </div>
         </div>
       `;
     }
 
-    function doDeleteProfile() {
+    function doDeleteProfile(targetId) {
       const ids = Object.keys(profileStore.profiles);
       if (ids.length <= 1) return;
-      const oldId = state.id;
+      const oldId = targetId || state.id;
+      const oldName = profileStore.profiles[oldId]?.userName || 'Profile';
       delete profileStore.profiles[oldId];
-      const nextId = Object.keys(profileStore.profiles)[0];
-      profileStore.activeProfileId = nextId;
-      state = profileStore.profiles[nextId];
+      if (state.id === oldId) {
+        const nextId = Object.keys(profileStore.profiles)[0];
+        profileStore.activeProfileId = nextId;
+        state = profileStore.profiles[nextId];
+        applyTheme(state.theme);
+      }
       saveState();
       closeModal();
       renderAll();
-      showToast(`Profile removed. Switched to ${state.userName}.`, 'info');
+      showToast(`Deleted "${oldName}". Active: ${state.userName}.`, 'info');
     }
 
     function confirmResetProgress() {
@@ -2811,7 +3220,7 @@
         <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
           <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
             <h2 class="text-xl font-black">Reset progress for ${escapeHtml(state.userName)}?</h2>
-            <p class="text-sm font-semibold text-[var(--muted-foreground)]">This clears completed lessons, XP, streak, gems, and outfits while keeping your profile name & avatar.</p>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">This clears completed lessons, saved answers, XP, streak, gems, and outfits while keeping your profile name, PIN & avatar.</p>
             <div class="flex gap-2.5">
               <button onclick="closeModal()" class="btn-3d btn-outline flex-1 py-2.5 text-xs">Cancel</button>
               <button onclick="doResetProgress()" class="btn-3d btn-red flex-1 py-2.5 text-xs">Reset</button>
@@ -2831,12 +3240,15 @@
         avatarEmoji: state.avatarEmoji,
         avatarColor: state.avatarColor,
         joinedDate: state.joinedDate,
+        pin: state.pin,
+        theme: state.theme,
         profileCreated: state.profileCreated,
         hideProfileBanner: state.hideProfileBanner,
         dailyGoal: state.dailyGoal,
         currentCourse: state.currentCourse,
         muted: state.muted,
         voiceEnabled: state.voiceEnabled,
+        vibrationEnabled: state.vibrationEnabled,
         activeTab: 'learn'
       });
       saveState();
@@ -2876,6 +3288,94 @@
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function persistActiveLesson() {
+      if (!lessonState || lessonState.queue.length === 0) {
+        state.activeLesson = null;
+        saveState();
+        return;
+      }
+      state.activeLesson = {
+        mode: lessonState.mode,
+        nodeId: lessonState.nodeId,
+        courseId: state.currentCourse,
+        title: lessonState.title,
+        xpReward: lessonState.xpReward,
+        color: lessonState.color,
+        locale: lessonState.locale,
+        queue: lessonState.queue.map(q => ({ ...q })),
+        totalInitial: lessonState.totalInitial,
+        completedCount: lessonState.completedCount,
+        correctFirstTry: lessonState.correctFirstTry,
+        attempts: lessonState.attempts,
+        combo: lessonState.combo,
+        maxCombo: lessonState.maxCombo,
+        startedAt: lessonState.startedAt
+      };
+      saveState();
+    }
+
+    function clearActiveLesson() {
+      state.activeLesson = null;
+      saveState();
+    }
+
+    function resumeSavedLesson() {
+      const saved = state.activeLesson;
+      if (!saved || !saved.queue || saved.queue.length === 0) return;
+      SFX.tap();
+      if (saved.courseId && COURSES[saved.courseId]) state.currentCourse = saved.courseId;
+      lessonState = {
+        ...saved,
+        feedback: null,
+        selectedOption: null,
+        wordBankPicked: [],
+        bankOrder: [],
+        pairLeft: [],
+        pairRight: [],
+        pairSelectedLeft: null,
+        pairSelectedRight: null,
+        pairMatched: [],
+        typedValue: ''
+      };
+      prepareCurrentExercise();
+      document.getElementById('lesson-overlay').classList.remove('hidden');
+      renderLesson();
+    }
+
+    function discardSavedLesson() {
+      SFX.tap();
+      clearActiveLesson();
+      renderAll();
+      showToast('Saved lesson discarded.', 'info');
+    }
+
+    function recordAnsweredExercise(ex, userAnswer, correctAnswer, ok) {
+      if (!Array.isArray(state.answeredLog)) state.answeredLog = [];
+      if (!state.answeredStats) state.answeredStats = { total: 0, correct: 0, wrong: 0 };
+      state.answeredStats.total += 1;
+      if (ok) state.answeredStats.correct += 1;
+      else state.answeredStats.wrong += 1;
+
+      const entry = {
+        id: 'ans_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        courseId: state.currentCourse,
+        nodeId: lessonState?.nodeId || '',
+        lessonTitle: lessonState?.title || getCourse().name,
+        kind: ex.kind,
+        prompt: ex.prompt || '',
+        target: ex.target || ex.sentence || (ex.pairs ? ex.pairs.map(p => p[0]).join(', ') : ''),
+        audio: ex.audio || '',
+        userAnswer: String(userAnswer || '').trim(),
+        correctAnswer: String(correctAnswer || '').trim(),
+        ok: !!ok,
+        timestamp: Date.now(),
+        ex: { ...ex, _isRetry: false }
+      };
+      state.answeredLog.unshift(entry);
+      if (state.answeredLog.length > 200) state.answeredLog.length = 200;
+      saveState();
+    }
+
     function startLesson(node, color, locale, mode = 'lesson') {
       SFX.tap();
       lessonState = {
@@ -2906,6 +3406,7 @@
         typedValue: ''
       };
       prepareCurrentExercise();
+      persistActiveLesson();
       document.getElementById('lesson-overlay').classList.remove('hidden');
       renderLesson();
     }
@@ -3139,7 +3640,7 @@
         </div>
 
         <!-- Bottom Feedback Dock -->
-        <div class="w-full ${fb ? (fb.ok ? 'feedback-bar-correct' : 'feedback-bar-wrong') : 'feedback-bar-idle'} py-5 px-4 sm:px-6">
+        <div id="lesson-feedback-dock" class="w-full ${fb ? (fb.ok ? 'feedback-bar-correct' : 'feedback-bar-wrong anim-shake') : 'feedback-bar-idle'} py-5 px-4 sm:px-6">
           <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             ${fb ? `
               <div class="flex items-center gap-3.5">
@@ -3246,6 +3747,7 @@
           return;
         } else {
           SFX.wrong();
+          vibrateWrong(true);
           renderLesson();
           const lEl = document.getElementById(`pair-l-${lId}`);
           const rEl = document.getElementById(`pair-r-${rId}`);
@@ -3271,21 +3773,27 @@
       let ok = false;
       let solution = '';
       let note = '';
+      let userAnswerLabel = '';
 
       if (ex.kind === 'mcq' || ex.kind === 'blank') {
+        userAnswerLabel = lessonState.selectedOption;
         ok = lessonState.selectedOption === ex.answer;
         solution = ex.answer;
       } else if (ex.kind === 'wordbank' || ex.kind === 'listen') {
         const built = lessonState.wordBankPicked.map(i => lessonState.bankOrder[i]).join(' ');
+        userAnswerLabel = built;
         const target = ex.answer.join(' ');
         ok = normalizeText(built) === normalizeText(target);
         solution = target;
       } else if (ex.kind === 'pairs') {
         ok = lessonState.pairMatched.length === ex.pairs.length;
+        userAnswerLabel = `${lessonState.pairMatched.length}/${ex.pairs.length} pairs matched`;
+        solution = ex.pairs.map(p => `${p[0]} = ${p[1]}`).join(', ');
       } else if (ex.kind === 'type') {
         const userRaw = lessonState.typedValue.trim().toLowerCase();
         const userNorm = normalizeText(lessonState.typedValue);
         const accepted = ex.accepted || [ex.answer];
+        userAnswerLabel = lessonState.typedValue.trim();
         ok = accepted.some(a => normalizeText(a) === userNorm);
         if (ok && userRaw !== ex.answer.toLowerCase() && ex.answer.match(/[áéíóúñü¿¡çéèê]/)) {
           note = `Pay attention to accents: "${ex.answer}"`;
@@ -3294,6 +3802,7 @@
       }
 
       lessonState.attempts += 1;
+      recordAnsweredExercise(ex, userAnswerLabel, solution, ok);
 
       if (ok) {
         lessonState.combo += 1;
@@ -3314,6 +3823,7 @@
       } else {
         lessonState.combo = 0;
         SFX.wrong();
+        vibrateWrong(false);
         if (lessonState.mode !== 'practice' && state.hearts > 0) {
           state.hearts = Math.max(0, state.hearts - 1);
           saveState();
@@ -3334,12 +3844,15 @@
     function skipExercise() {
       if (!lessonState || lessonState.feedback) return;
       const ex = lessonState.queue[0];
+      const sol = Array.isArray(ex.answer) ? ex.answer.join(' ') : (ex.answer || '');
       lessonState.combo = 0;
       SFX.wrong();
+      vibrateWrong(false);
+      recordAnsweredExercise(ex, '(Skipped)', sol, false);
       lessonState.feedback = {
         ok: false,
         message: 'Skipped — we’ll bring it back!',
-        solution: Array.isArray(ex.answer) ? ex.answer.join(' ') : (ex.answer || '')
+        solution: sol
       };
       renderLesson();
     }
@@ -3351,6 +3864,7 @@
         lessonState.completedCount += 1;
       } else {
         if (state.hearts <= 0 && lessonState.mode !== 'practice') {
+          persistActiveLesson();
           openOutOfHeartsModal();
           return;
         }
@@ -3358,6 +3872,7 @@
         ex._isRetry = true;
         lessonState.queue.push(ex);
       }
+      persistActiveLesson();
       prepareCurrentExercise();
       renderLesson();
     }
@@ -3368,18 +3883,24 @@
         <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
           <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
             <div class="w-20 h-20 mx-auto">${renderOwl('sad', state.equippedOutfit)}</div>
-            <h2 class="text-xl font-black">Wait, don’t go!</h2>
-            <p class="text-sm font-semibold text-[var(--muted-foreground)]">You’ll lose your progress for this session if you quit now.</p>
+            <h2 class="text-xl font-black">Pause this lesson?</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">Your answered questions are saved automatically so you can resume right where you left off.</p>
             <div class="space-y-2.5">
               <button onclick="closeModal()" class="btn-3d btn-blue w-full py-3 text-xs">Keep Learning</button>
-              <button onclick="closeModal();quitLesson()" class="btn-3d btn-outline w-full py-2.5 text-xs" style="color:var(--duo-red)">End Session</button>
+              <button onclick="closeModal();quitLesson(true)" class="btn-3d btn-outline w-full py-2.5 text-xs">Save & Exit</button>
+              <button onclick="closeModal();quitLesson(false)" class="btn-3d btn-outline w-full py-2 text-xs" style="color:var(--duo-red)">Discard Session</button>
             </div>
           </div>
         </div>
       `;
     }
 
-    function quitLesson() {
+    function quitLesson(keepSaved = false) {
+      if (keepSaved && lessonState && lessonState.queue.length > 0) {
+        persistActiveLesson();
+      } else {
+        clearActiveLesson();
+      }
       lessonState = null;
       document.getElementById('lesson-overlay').classList.add('hidden');
       renderAll();
@@ -3395,6 +3916,7 @@
     function renderLessonComplete(overlay) {
       SFX.fanfare();
       fireConfetti();
+      clearActiveLesson();
       const elapsedSec = Math.max(10, Math.round((Date.now() - lessonState.startedAt) / 1000));
       const accuracy = Math.min(100, Math.round((lessonState.correctFirstTry / Math.max(1, lessonState.totalInitial)) * 100));
       const comboBonus = lessonState.maxCombo >= 3 ? 5 : 0;
