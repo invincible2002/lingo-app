@@ -15,7 +15,7 @@ A Duolingo-inspired language learning web app built with vanilla HTML, CSS, Java
 - **Better Profile Management**: Dedicated Profile Manager modal with search, per-profile edit, duplicate, single-profile JSON export, merge-safe JSON import, delete, optional 4-digit PIN lock, last-active timestamps, accuracy badges, daily XP goals, and per-profile theme (`Auto` / `Light` / `Dark`).
 - **Saved Answers & Mid-Lesson Resume**: Automatically saves every answered question (correct & missed) with filter/search, audio playback, and `Practice Saved` review — plus automatic mid-lesson auto-save so you can resume where you left off.
 - **Wrong-Option Vibration & Shake**: Haptic buzz via `navigator.vibrate` on supported mobile devices (toggleable with a `Test` button) plus visual shake feedback on desktop/iOS.
-- **Full Gamification**: Hearts, gems, daily streaks, streak freezes, bonus treasure chests, unit guidebooks, daily quests, Sapphire League leaderboard, Shop with Owl outfits, Double XP boost, Web Audio sound effects, and confetti celebrations.
+- **Full Gamification**: Hearts, gems, daily streaks, streak freezes, bonus treasure chests, unit guidebooks, daily quests, Sapphire League leaderboard, Shop with Phoenix Styles, Double XP boost, Web Audio sound effects, and confetti celebrations.
 - **Automatic Light & Dark Mode** (`prefers-color-scheme`).
 
 ## Deploy to Vercel

@@ -820,91 +820,49 @@
       profile: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.5" fill="#CE82FF"/><path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7" fill="#A24EE0"/></svg>`
     };
 
-    function renderOwl(mood = 'happy', outfit = 'classic', sizeClass = 'w-full h-full') {
-      const eyeOpenLeft = mood === 'wink'
-        ? `<path d="M31 46 Q37 40 43 46" stroke="#1f2937" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+    const LOGO_SRC = '/logo.png';
+
+    const MASCOT_STYLES = {
+      classic: { ring: 'transparent', glow: '0 6px 18px rgba(28, 176, 246, 0.25)', badge: '' },
+      sunglasses: { ring: '#1CB0F6', glow: '0 0 20px rgba(28, 176, 246, 0.55)', badge: '😎' },
+      scarf: { ring: '#FF4B4B', glow: '0 0 20px rgba(255, 75, 75, 0.55)', badge: '🔥' },
+      crown: { ring: '#FFC800', glow: '0 0 22px rgba(255, 200, 0, 0.65)', badge: '👑' },
+      wizard: { ring: '#CE82FF', glow: '0 0 22px rgba(206, 130, 255, 0.65)', badge: '✨' }
+    };
+
+    function renderMascot(mood = 'happy', outfit = 'classic', sizeClass = 'w-full h-full') {
+      const st = MASCOT_STYLES[outfit] || MASCOT_STYLES.classic;
+      const filter = mood === 'sad'
+        ? 'saturate(0.55) brightness(0.92)'
+        : mood === 'sleep'
+        ? 'saturate(0.65) brightness(0.86)'
+        : mood === 'cheer'
+        ? 'brightness(1.08) saturate(1.16)'
+        : 'none';
+      const ringColor = mood === 'cheer' ? '#FFC800' : mood === 'sad' ? '#FF4B4B' : mood === 'think' ? '#1CB0F6' : st.ring;
+      const glow = mood === 'cheer'
+        ? '0 0 24px rgba(255, 200, 0, 0.62)'
         : mood === 'sad'
-        ? `<ellipse cx="37" cy="46" rx="6" ry="5" fill="#1f2937"/><circle cx="35" cy="44" r="2" fill="#fff"/><path d="M30 37 L43 41" stroke="#46a302" stroke-width="3.2" stroke-linecap="round"/>`
-        : mood === 'sleep'
-        ? `<path d="M31 46 Q37 51 43 46" stroke="#1f2937" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
-        : `<ellipse cx="37" cy="45" rx="6" ry="7" fill="#1f2937"/><circle cx="35" cy="42.5" r="2.3" fill="#fff"/>`;
-
-      const eyeOpenRight = mood === 'sad'
-        ? `<ellipse cx="63" cy="46" rx="6" ry="5" fill="#1f2937"/><circle cx="61" cy="44" r="2" fill="#fff"/><path d="M70 37 L57 41" stroke="#46a302" stroke-width="3.2" stroke-linecap="round"/>`
-        : mood === 'sleep'
-        ? `<path d="M57 46 Q63 51 69 46" stroke="#1f2937" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
-        : `<ellipse cx="63" cy="45" rx="6" ry="7" fill="#1f2937"/><circle cx="61" cy="42.5" r="2.3" fill="#fff"/>`;
-
-      const leftWing = mood === 'cheer'
-        ? `<ellipse cx="14" cy="54" rx="9" ry="18" transform="rotate(-38 14 54)" fill="#46a302"/>`
-        : `<ellipse cx="18" cy="66" rx="8" ry="16" transform="rotate(14 18 66)" fill="#46a302"/>`;
-      const rightWing = mood === 'cheer'
-        ? `<ellipse cx="86" cy="54" rx="9" ry="18" transform="rotate(38 86 54)" fill="#46a302"/>`
-        : `<ellipse cx="82" cy="66" rx="8" ry="16" transform="rotate(-14 82 66)" fill="#46a302"/>`;
-
-      let accessory = '';
-      if (outfit === 'sunglasses') {
-        accessory = `
-          <rect x="24" y="37" width="24" height="15" rx="6" fill="#111827" stroke="#374151" stroke-width="2"/>
-          <rect x="52" y="37" width="24" height="15" rx="6" fill="#111827" stroke="#374151" stroke-width="2"/>
-          <line x1="48" y1="43" x2="52" y2="43" stroke="#111827" stroke-width="3"/>
-          <path d="M29 41 L35 41 L31 48" stroke="#fff" stroke-width="2" opacity="0.45" fill="none" stroke-linecap="round"/>
-          <path d="M57 41 L63 41 L59 48" stroke="#fff" stroke-width="2" opacity="0.45" fill="none" stroke-linecap="round"/>
-        `;
-      } else if (outfit === 'crown') {
-        accessory = `
-          <path d="M30 24 L34 8 L45 17 L50 5 L55 17 L66 8 L70 24 Z" fill="#FFC800" stroke="#B58000" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="50" cy="18" r="2.6" fill="#FF4B4B"/>
-          <circle cx="38" cy="19" r="1.9" fill="#1CB0F6"/>
-          <circle cx="62" cy="19" r="1.9" fill="#1CB0F6"/>
-        `;
-      } else if (outfit === 'scarf') {
-        accessory = `
-          <path d="M24 66 Q50 75 76 66 Q75 76 50 82 Q25 76 24 66 Z" fill="#FF4B4B" stroke="#B91C1C" stroke-width="2"/>
-          <path d="M60 72 L70 92 L58 94 L52 75 Z" fill="#FF4B4B" stroke="#B91C1C" stroke-width="2" stroke-linejoin="round"/>
-          <line x1="56" y1="84" x2="66" y2="83" stroke="#FFC800" stroke-width="2.4"/>
-        `;
-      } else if (outfit === 'wizard') {
-        accessory = `
-          <path d="M20 26 L50 2 L80 26 Z" fill="#A24EE0" stroke="#6B21A8" stroke-width="2.4" stroke-linejoin="round"/>
-          <ellipse cx="50" cy="26" rx="34" ry="6" fill="#CE82FF" stroke="#6B21A8" stroke-width="2.4"/>
-          <circle cx="50" cy="15" r="3" fill="#FFC800"/>
-          <circle cx="40" cy="20" r="1.8" fill="#FFF3B0"/>
-        `;
-      }
-
-      const beak = mood === 'cheer'
-        ? `<path d="M43 52 Q50 47 57 52 L50 64 Z" fill="#FFC800" stroke="#D97700" stroke-width="1.5"/>`
-        : `<path d="M44 51 Q50 47 56 51 Q53 59 50 62 Q47 59 44 51 Z" fill="#FFC800" stroke="#D97700" stroke-width="1.4"/>`;
+        ? '0 0 18px rgba(255, 75, 75, 0.45)'
+        : st.glow;
+      const tilt = mood === 'think' ? 'rotate(-3deg)' : mood === 'sad' ? 'translateY(2px)' : mood === 'cheer' ? 'scale(1.04)' : 'none';
+      const moodBadge = mood === 'cheer' ? '✨' : mood === 'sad' ? '💭' : st.badge;
 
       return `
-        <svg class="${sizeClass}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Feet -->
-          <ellipse cx="38" cy="91" rx="8" ry="4.5" fill="#FF9600"/>
-          <ellipse cx="62" cy="91" rx="8" ry="4.5" fill="#FF9600"/>
-          <!-- Wings -->
-          ${leftWing}
-          ${rightWing}
-          <!-- Body -->
-          <rect x="19" y="18" width="62" height="72" rx="30" fill="#58CC02"/>
-          <!-- Belly -->
-          <ellipse cx="50" cy="72" rx="22" ry="15" fill="#89E219"/>
-          <path d="M38 69 Q42 73 46 69 M50 72 Q54 76 58 72 M44 76 Q48 80 52 76" stroke="#58CC02" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-          <!-- Tuft ears -->
-          <path d="M26 24 L20 12 L34 20 Z" fill="#58CC02"/>
-          <path d="M74 24 L80 12 L66 20 Z" fill="#58CC02"/>
-          <!-- Eye masks -->
-          <ellipse cx="36" cy="44" rx="14" ry="13.5" fill="#89E219"/>
-          <ellipse cx="64" cy="44" rx="14" ry="13.5" fill="#89E219"/>
-          <!-- Eyeballs -->
-          <circle cx="37" cy="45" r="10.5" fill="#FFFFFF"/>
-          <circle cx="63" cy="45" r="10.5" fill="#FFFFFF"/>
-          ${eyeOpenLeft}
-          ${eyeOpenRight}
-          ${beak}
-          ${mood === 'cheer' ? `<circle cx="26" cy="54" r="3.8" fill="#FF9494" opacity="0.55"/><circle cx="74" cy="54" r="3.8" fill="#FF9494" opacity="0.55"/>` : ''}
-          ${accessory}
-        </svg>`;
+        <div class="relative ${sizeClass} flex items-center justify-center select-none">
+          <img
+            src="${LOGO_SRC}"
+            alt="lingo phoenix mascot"
+            class="w-full h-full object-contain rounded-[22%] transition-transform duration-200"
+            style="box-shadow:${glow}; border:${ringColor !== 'transparent' ? `2.5px solid ${ringColor}` : 'none'}; filter:${filter}; transform:${tilt};"
+          />
+          ${moodBadge ? `<span class="absolute -top-1.5 -right-1.5 text-sm leading-none drop-shadow pointer-events-none">${moodBadge}</span>` : ''}
+        </div>`;
+    }
+
+    // Backwards-compatible alias for any callers referencing renderOwl
+    function renderOwl(mood = 'happy', outfit = 'classic', sizeClass = 'w-full h-full') {
+      return renderMascot(mood, outfit, sizeClass);
     }
 
     // =========================================================================
@@ -1403,11 +1361,11 @@
     ];
 
     const SHOP_OUTFITS = [
-      { id: 'classic', name: 'Classic Owl', price: 0, desc: 'Fresh green feathers, timeless style.' },
-      { id: 'sunglasses', name: 'Cool Shades', price: 80, desc: 'Study in effortless style.' },
-      { id: 'scarf', name: 'Cozy Scarf', price: 120, desc: 'Warm crimson knit for long streaks.' },
-      { id: 'crown', name: 'Golden Crown', price: 200, desc: 'Rule the Sapphire League!' },
-      { id: 'wizard', name: 'Polyglot Hat', price: 250, desc: 'Channel true language wizardry.' }
+      { id: 'classic', name: 'Classic Phoenix', price: 0, desc: 'Radiant blue-gold emblem, timeless style.' },
+      { id: 'sunglasses', name: 'Neon Horizon', price: 80, desc: 'Electric cyan halo frame & cool vibes.' },
+      { id: 'scarf', name: 'Crimson Flame', price: 120, desc: 'Fiery ember aura for long streaks.' },
+      { id: 'crown', name: 'Golden Crown', price: 200, desc: 'Royal gold glow to rule the league!' },
+      { id: 'wizard', name: 'Cosmic Aura', price: 250, desc: 'Vibrant galaxy halo & starry sparkle.' }
     ];
 
     const PRAISE_WORDS = ['Amazing!', 'Nicely done!', 'Spot on!', 'Awesome!', 'Great job!', 'Brilliant!', 'You got it!'];
@@ -1418,7 +1376,7 @@
     const PROFILES_KEY = 'lingo_clone_profiles_v1';
     const STORAGE_KEY = 'lingo_clone_v1'; // legacy single-profile fallback/migration
 
-    const AVATAR_EMOJIS = ['🦉', '🦊', '🐼', '🐯', '🦚', '🚀', '🎧', '🌸', '🦋', '🦁', '🐙', '🎨'];
+    const AVATAR_EMOJIS = ['🔥', '🦊', '🐼', '🐯', '🦚', '🚀', '🎧', '🌸', '🦋', '🦁', '🐙', '🎨'];
     const AVATAR_COLORS = [
       { id: 'green', hex: '#58CC02', soft: 'rgba(88, 204, 2, 0.16)', name: 'Green' },
       { id: 'blue', hex: '#1CB0F6', soft: 'rgba(28, 176, 246, 0.16)', name: 'Blue' },
@@ -2244,7 +2202,7 @@
     // =========================================================================
     function getLeaderboardStandings() {
       const list = LEAGUE_RIVALS.map(r => ({ ...r, isMe: false }));
-      list.push({ name: `${state.userName} (You)`, handle: state.handle, avatar: '🦉', xp: state.weeklyXp, flag: getCourse().flag, isMe: true });
+      list.push({ name: `${state.userName} (You)`, handle: state.handle, avatar: '🔥', xp: state.weeklyXp, flag: getCourse().flag, isMe: true });
       list.sort((a, b) => b.xp - a.xp);
       return list;
     }
@@ -2411,7 +2369,7 @@
           </section>
 
           <section class="space-y-3">
-            <h2 class="text-lg font-black">Owl Outfits</h2>
+            <h2 class="text-lg font-black">Phoenix Styles</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
               ${SHOP_OUTFITS.map(o => {
                 const owned = state.ownedOutfits.includes(o.id);
@@ -3014,7 +2972,7 @@
                 <div class="space-y-2 flex-1 min-w-0">
                   <div class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Avatar Style</div>
                   <div class="flex gap-2">
-                    <button type="button" onclick="profileDraft.avatarType='owl';renderProfileModal()" class="duo-card px-3 py-1.5 text-xs font-extrabold ${profileDraft.avatarType==='owl'?'is-selected':''}">🦉 Owl Mascot</button>
+                    <button type="button" onclick="profileDraft.avatarType='owl';renderProfileModal()" class="duo-card px-3 py-1.5 text-xs font-extrabold ${profileDraft.avatarType==='owl'?'is-selected':''}">🔥 Phoenix Logo</button>
                     <button type="button" onclick="profileDraft.avatarType='emoji';renderProfileModal()" class="duo-card px-3 py-1.5 text-xs font-extrabold ${profileDraft.avatarType==='emoji'?'is-selected':''}">😊 Emoji</button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
