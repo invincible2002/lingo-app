@@ -1,0 +1,3511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lingo — Learn a language for free</title>
+  <meta name="description" content="Interactive language learning clone inspired by Duolingo with Spanish, French, Japanese, Hindi, Tamil, and Telugu courses, learner profiles, daily quests, leagues, streaks, hearts, and shop." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='10' width='44' height='48' rx='20' fill='%2358CC02'/%3E%3Ccircle cx='24' cy='28' r='8' fill='%23fff'/%3E%3Ccircle cx='40' cy='28' r='8' fill='%23fff'/%3E%3Ccircle cx='24' cy='28' r='4' fill='%23111827'/%3E%3Ccircle cx='40' cy='28' r='4' fill='%23111827'/%3E%3Cpath d='M27 36 L37 36 L32 43 Z' fill='%23FFC800'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Standalone Light & Dark Mode Theme Tokens for Web/Vercel */
+    :root {
+      --background: #f8fafc;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #58cc02;
+      --primary-foreground: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #131f24;
+        --content: #131f24;
+        --card: #1b2a31;
+        --sidebar: #131f24;
+        --border: #2c414a;
+        --card-border: #2c414a;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #58cc02;
+        --primary-foreground: #ffffff;
+      }
+    }
+    html.dark {
+      --background: #131f24;
+      --content: #131f24;
+      --card: #1b2a31;
+      --sidebar: #131f24;
+      --border: #2c414a;
+      --card-border: #2c414a;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+    }
+    html.light {
+      --background: #f8fafc;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+    }
+
+    :root {
+      --duo-green: #58cc02;
+      --duo-green-dark: #46a302;
+      --duo-green-soft: rgba(88, 204, 2, 0.14);
+      --duo-blue: #1cb0f6;
+      --duo-blue-dark: #1899d6;
+      --duo-blue-soft: rgba(28, 176, 246, 0.15);
+      --duo-gold: #ffc800;
+      --duo-gold-dark: #d9a000;
+      --duo-gold-soft: rgba(255, 200, 0, 0.18);
+      --duo-orange: #ff9600;
+      --duo-orange-dark: #d97700;
+      --duo-red: #ff4b4b;
+      --duo-red-dark: #d93030;
+      --duo-red-soft: rgba(255, 75, 75, 0.14);
+      --duo-purple: #ce82ff;
+      --duo-purple-dark: #a24ee0;
+      --duo-purple-soft: rgba(206, 130, 255, 0.16);
+      --duo-teal: #00cd9c;
+      --duo-teal-dark: #009f79;
+      --duo-gray-node: #94a3b8;
+      --duo-gray-node-dark: #64748b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', 'SF Pro Rounded', 'UI Rounded', 'Trebuchet MS', 'Hiragino Maru Gothic ProN', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Tactile 3D button system */
+    .btn-3d {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: 16px;
+      border-width: 2px;
+      border-style: solid;
+      border-color: transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease, opacity 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+    .btn-3d:disabled {
+      cursor: not-allowed;
+      background: var(--border);
+      color: var(--muted-foreground);
+      border-color: transparent;
+      box-shadow: none;
+      opacity: 1;
+      filter: none;
+    }
+    .btn-3d.btn-equipped:disabled {
+      background: var(--duo-green-soft);
+      color: var(--duo-green-dark);
+      border-color: var(--duo-green);
+      box-shadow: none;
+    }
+
+    .btn-green {
+      background: var(--duo-green);
+      color: #ffffff;
+      box-shadow: 0 4px 0 var(--duo-green-dark);
+    }
+    .btn-green:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-green:active:not(:disabled) { box-shadow: 0 1px 0 var(--duo-green-dark); }
+
+    .btn-blue {
+      background: var(--duo-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 0 var(--duo-blue-dark);
+    }
+    .btn-blue:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-blue:active:not(:disabled) { box-shadow: 0 1px 0 var(--duo-blue-dark); }
+
+    .btn-red {
+      background: var(--duo-red);
+      color: #ffffff;
+      box-shadow: 0 4px 0 var(--duo-red-dark);
+    }
+    .btn-red:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-red:active:not(:disabled) { box-shadow: 0 1px 0 var(--duo-red-dark); }
+
+    .btn-gold {
+      background: var(--duo-gold);
+      color: #4a3500;
+      box-shadow: 0 4px 0 var(--duo-gold-dark);
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-gold:active:not(:disabled) { box-shadow: 0 1px 0 var(--duo-gold-dark); }
+
+    .btn-purple {
+      background: var(--duo-purple);
+      color: #ffffff;
+      box-shadow: 0 4px 0 var(--duo-purple-dark);
+    }
+    .btn-purple:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-purple:active:not(:disabled) { box-shadow: 0 1px 0 var(--duo-purple-dark); }
+
+    .btn-outline {
+      background: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+      box-shadow: 0 3px 0 var(--border);
+    }
+    .btn-outline:hover:not(:disabled) {
+      filter: brightness(0.97);
+    }
+    .btn-outline:active:not(:disabled) {
+      box-shadow: 0 0px 0 var(--border);
+    }
+
+    /* Selectable exercise card & word tiles */
+    .duo-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 3px 0 var(--border);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+    .duo-card:hover:not(.is-disabled) {
+      border-color: rgba(28, 176, 246, 0.55);
+      background: rgba(28, 176, 246, 0.05);
+    }
+    .duo-card:active:not(.is-disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border);
+    }
+    .duo-card.is-selected {
+      background: var(--duo-blue-soft);
+      border-color: var(--duo-blue);
+      box-shadow: 0 3px 0 var(--duo-blue-dark);
+      color: var(--foreground);
+    }
+    .duo-card.is-correct {
+      background: var(--duo-green-soft);
+      border-color: var(--duo-green);
+      box-shadow: 0 3px 0 var(--duo-green-dark);
+      color: var(--foreground);
+    }
+    .duo-card.is-wrong {
+      background: var(--duo-red-soft);
+      border-color: var(--duo-red);
+      box-shadow: 0 3px 0 var(--duo-red-dark);
+      color: var(--foreground);
+    }
+    .duo-card.is-disabled {
+      cursor: default;
+      opacity: 0.42;
+      box-shadow: none;
+    }
+
+    /* Stepping-stone path node */
+    .path-node {
+      position: relative;
+      width: 72px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .path-node:active:not(:disabled) {
+      transform: translateY(5px);
+    }
+    .path-node-ring {
+      position: absolute;
+      inset: -9px;
+      border-radius: 50%;
+      border: 6px solid var(--border);
+      border-top-color: var(--duo-green);
+      border-right-color: var(--duo-green);
+      animation: spinSlow 6s linear infinite;
+      pointer-events: none;
+    }
+    .path-node-badge {
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      color: var(--duo-green-dark);
+      border: 2px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 var(--border);
+      animation: bob 1.8s ease-in-out infinite;
+      z-index: 5;
+    }
+    .path-node-badge::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      width: 11px;
+      height: 11px;
+      background: var(--card);
+      border-right: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    @keyframes bob {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-5px); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(85vh) rotate(720deg); opacity: 0; }
+    }
+    @keyframes pulseWave {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+
+    .anim-float { animation: floatSlow 3.2s ease-in-out infinite; }
+    .anim-shake { animation: shake 0.36s ease; }
+    .anim-pop { animation: popIn 0.25s ease forwards; }
+    .anim-slide-up { animation: slideUp 0.24s ease forwards; }
+
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 120;
+      animation: confettiFall 2.2s ease-in forwards;
+    }
+
+    /* Progress bar shimmer */
+    .progress-track {
+      height: 16px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--duo-green);
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 8px;
+      right: 8px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Navigation item styling */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .nav-item:hover {
+      background: var(--card);
+    }
+    .nav-item.active {
+      background: var(--duo-blue-soft);
+      border-color: var(--duo-blue);
+      color: var(--duo-blue-dark);
+    }
+
+    /* Wave bars for audio */
+    .wave-bar {
+      width: 4px;
+      height: 18px;
+      background: #ffffff;
+      border-radius: 999px;
+      transform-origin: center;
+    }
+    .is-playing .wave-bar {
+      animation: pulseWave 0.6s ease-in-out infinite;
+    }
+    .is-playing .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .is-playing .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .is-playing .wave-bar:nth-child(4) { animation-delay: 0.08s; }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+
+    /* Lesson overlay backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 25, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .word-bank-slot {
+      min-height: 58px;
+      border-top: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      padding: 10px 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tile-placeholder {
+      background: var(--border);
+      color: transparent;
+      border-color: var(--border);
+      box-shadow: none;
+      pointer-events: none;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Feedback footer bar */
+    .feedback-bar-correct {
+      background: color-mix(in srgb, var(--duo-green) 16%, var(--card));
+      border-top: 2px solid var(--duo-green);
+    }
+    .feedback-bar-wrong {
+      background: color-mix(in srgb, var(--duo-red) 15%, var(--card));
+      border-top: 2px solid var(--duo-red);
+    }
+    .feedback-bar-idle {
+      background: var(--card);
+      border-top: 2px solid var(--border);
+    }
+
+    /* Hide scrollbar on horizontal strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- Main App Shell -->
+  <div id="app" class="flex min-h-screen flex-col lg:flex-row">
+    <!-- Desktop Left Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-60 xl:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[var(--background)] border-r border-[var(--border)] px-4 py-6 z-30">
+      <div class="flex items-center gap-2.5 px-3 mb-7 cursor-pointer" onclick="setTab('learn')">
+        <div id="brand-owl" class="w-10 h-10 shrink-0"></div>
+        <span class="text-2xl font-black tracking-tight" style="color: var(--duo-green);">lingo</span>
+      </div>
+      <nav id="desktop-nav" class="flex flex-col gap-1.5 flex-1"></nav>
+      <div id="sidebar-profile-card" class="mt-auto mb-3"></div>
+      <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between px-2">
+        <button id="sound-toggle-desktop" onclick="toggleSound()" class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition">
+          <span id="sound-icon-desktop"></span>
+          <span id="sound-label-desktop">Sound On</span>
+        </button>
+        <span class="text-xs font-bold text-[var(--muted-foreground)]">v2.1</span>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)] px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button onclick="openCoursePicker()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-extrabold text-sm cursor-pointer">
+          <span id="mobile-flag" class="text-lg leading-none"></span>
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <button onclick="toggleSound()" class="p-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] cursor-pointer" aria-label="Toggle sound">
+          <span id="sound-icon-mobile"></span>
+        </button>
+      </div>
+      <div id="mobile-stats" class="flex items-center gap-3 text-sm font-black tabular-nums"></div>
+    </header>
+
+    <!-- Center Main View + Desktop Right Rail -->
+    <div class="flex-1 lg:pl-60 xl:pl-64 flex justify-center w-full">
+      <div class="w-full max-w-5xl flex flex-col lg:flex-row gap-6 px-4 sm:px-6 pt-5 pb-24 lg:pb-12">
+        <!-- Main Content Column -->
+        <main id="main-content" class="flex-1 min-w-0 max-w-2xl mx-auto w-full"></main>
+
+        <!-- Desktop Right Sidebar -->
+        <aside id="right-rail" class="hidden lg:flex flex-col gap-4 w-80 shrink-0 sticky top-5 self-start max-h-[calc(100vh-2.5rem)] overflow-y-auto no-scrollbar pb-4"></aside>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--card)] border-t-2 border-[var(--border)] px-2 py-1.5 flex items-center justify-around"></nav>
+  </div>
+
+  <!-- Active Lesson Fullscreen Overlay -->
+  <div id="lesson-overlay" class="hidden fixed inset-0 z-50 bg-[var(--background)] flex flex-col"></div>
+
+  <!-- Generic Modal Container (Guidebook, Course Switcher, Out of Hearts, Confirm Quit, Chest Reward) -->
+  <div id="modal-root"></div>
+
+  <!-- Floating Toast Notifications -->
+  <div id="toast-root" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[110] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-md"></div>
+
+  <script>
+    // =========================================================================
+    // AUDIO ENGINE (Web Audio API + Web Speech API)
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', volume = 0.12, delay = 0) {
+      if (state.muted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        const start = ctx.currentTime + delay;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      tap() { playTone(520, 0.06, 'triangle', 0.07); },
+      correct(streak = 1) {
+        const boost = Math.min(streak - 1, 5) * 35;
+        playTone(523.25 + boost, 0.13, 'triangle', 0.12, 0);
+        playTone(659.25 + boost, 0.15, 'triangle', 0.13, 0.08);
+        playTone(783.99 + boost, 0.22, 'sine', 0.11, 0.16);
+      },
+      wrong() {
+        playTone(260, 0.14, 'sawtooth', 0.07, 0);
+        playTone(195, 0.24, 'sawtooth', 0.08, 0.11);
+      },
+      match() {
+        playTone(587.33, 0.09, 'sine', 0.1, 0);
+        playTone(880, 0.14, 'sine', 0.1, 0.07);
+      },
+      fanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => playTone(n, 0.22, 'triangle', 0.12, i * 0.1));
+        playTone(1046.5, 0.45, 'sine', 0.1, 0.42);
+      },
+      chest() {
+        [659.25, 783.99, 987.77, 1318.5].forEach((n, i) => playTone(n, 0.18, 'sine', 0.11, i * 0.07));
+      },
+      buy() {
+        playTone(740, 0.08, 'triangle', 0.1, 0);
+        playTone(987.77, 0.18, 'sine', 0.11, 0.07);
+      }
+    };
+
+    let activeSpeechBtnId = null;
+    function speakText(text, langCode = 'es-ES', rate = 0.92, btnEl = null) {
+      if (btnEl) {
+        btnEl.classList.add('is-playing');
+        setTimeout(() => btnEl.classList.remove('is-playing'), Math.min(2600, Math.max(900, text.length * 95)));
+      }
+      if (state.muted || state.voiceEnabled === false) return false;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = langCode;
+          utter.rate = rate;
+          const voices = window.speechSynthesis.getVoices();
+          const prefix = langCode.split('-')[0].toLowerCase();
+          const match = voices.find(v => v.lang.toLowerCase() === langCode.toLowerCase()) ||
+                        voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+          if (match) utter.voice = match;
+          utter.onend = () => { if (btnEl) btnEl.classList.remove('is-playing'); };
+          utter.onerror = () => { if (btnEl) btnEl.classList.remove('is-playing'); };
+          window.speechSynthesis.speak(utter);
+          return true;
+        }
+      } catch (e) {}
+      playTone(440, 0.08, 'sine', 0.06, 0);
+      playTone(554, 0.1, 'sine', 0.06, 0.09);
+      return false;
+    }
+
+    // Pre-warm voices
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.getVoices(); } catch (e) {}
+    }
+
+    // =========================================================================
+    // SVG ICONS & EXPRESSIVE OWL MASCOT
+    // =========================================================================
+    const ICONS = {
+      flame: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2.2c.5 3.6-2 5.4-2.1 7.9-.1 1.4.8 2.4 2.1 2.4 1.6 0 2.7-1.4 2.5-3.4 2.2 1.6 4.1 4.4 4.1 7.3 0 3.7-2.9 6.6-6.6 6.6s-6.6-2.9-6.6-6.6c0-4.4 3.4-7.9 6.6-14.2z" fill="#FF9600"/><path d="M12 11.2c.2 1.6-.9 2.6-.9 3.9 0 1 .7 1.8 1.6 1.8 1.1 0 1.9-.9 1.9-2.2 0 2.5-1.1 4.3-2.9 4.3-1.8 0-3.1-1.4-3.1-3.3 0-1.9 1.4-3.3 3.4-4.5z" fill="#FFC800"/></svg>`,
+      gem: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11l4 6-9.5 11.5L2.5 9.5l4-6z" fill="#1CB0F6"/><path d="M6.5 3.5h11L12 9.5 6.5 3.5z" fill="#7DE0FF"/><path d="M2.5 9.5h19L12 21 2.5 9.5z" fill="#1899D6" opacity="0.35"/><path d="M12 9.5l5.5 0L12 21V9.5z" fill="#0B7BB5" opacity="0.35"/></svg>`,
+      heart: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.7-9.5-9.2C.9 8.2 3.1 4.5 7 4.5c2 0 3.7 1.1 5 2.7 1.3-1.6 3-2.7 5-2.7 3.9 0 6.1 3.7 4.5 7.3C19.5 16.3 12 21 12 21z" fill="#FF4B4B"/><ellipse cx="7.4" cy="8.5" rx="1.6" ry="1" transform="rotate(-25 7.4 8.5)" fill="#FF9494"/></svg>`,
+      heartEmpty: `<svg class="w-5 h-5 shrink-0 opacity-30" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.7-9.5-9.2C.9 8.2 3.1 4.5 7 4.5c2 0 3.7 1.1 5 2.7 1.3-1.6 3-2.7 5-2.7 3.9 0 6.1 3.7 4.5 7.3C19.5 16.3 12 21 12 21z" fill="currentColor"/></svg>`,
+      xpBolt: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11L10 22l9.5-11.5H13L13 2z" fill="#FFC800" stroke="#D9A000" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+      freeze: `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.2 4.5L19 7l-3.5 3.5.8 4.8L12 13l-4.3 2.3.8-4.8L5 7l4.8-.5L12 2z" fill="#7DE0FF"/><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#1CB0F6" stroke-width="2" stroke-linecap="round"/></svg>`,
+      shield: `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l8 3.2v6c0 5-3.4 8.7-8 10.3-4.6-1.6-8-5.3-8-10.3v-6l8-3.2z" fill="#1CB0F6"/><path d="M12 4.8l5.8 2.3v4.5c0 3.7-2.4 6.5-5.8 7.8V4.8z" fill="#7DE0FF" opacity="0.45"/></svg>`,
+      star: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/></svg>`,
+      check: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-10"/></svg>`,
+      lock: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7.5C7 4.46 9.24 2 12 2s5 2.46 5 5.5V10h1a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2h1zm2.5 0h5V7.5C14.5 5.8 13.4 4.5 12 4.5S9.5 5.8 9.5 7.5V10z"/></svg>`,
+      chest: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none"><rect x="3" y="9" width="18" height="11" rx="2.5" fill="#FFC800" stroke="#B58000" stroke-width="1.5"/><path d="M3 10.5C3 7 5.5 4.5 12 4.5s9 2.5 9 6H3z" fill="#FFB000" stroke="#B58000" stroke-width="1.5"/><rect x="10" y="10" width="4" height="5" rx="1" fill="#FFF3B0" stroke="#B58000" stroke-width="1.2"/></svg>`,
+      trophy: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v2h2.5a1 1 0 011 1v2.5c0 2.5-1.8 4.6-4.2 5-.7 1.7-2.2 3-4.1 3.4V19h3.3a1 1 0 010 2h-9a1 1 0 010-2h3.3v-2.1c-1.9-.4-3.4-1.7-4.1-3.4-2.4-.4-4.2-2.5-4.2-5V6a1 1 0 011-1H6V3zm0 4H4.5v1.5c0 1.3.8 2.4 2 2.8-.3-.9-.5-1.8-.5-2.8V7zm12 0v1.5c0 1-.2 1.9-.5 2.8 1.2-.4 2-1.5 2-2.8V7H18z"/></svg>`,
+      book: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>`,
+      speaker: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`,
+      soundOn: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 00-2.5-4.03v8.05A4.49 4.49 0 0016.5 12z"/></svg>`,
+      soundOff: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>`,
+      home: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" fill="#58CC02" stroke="#46A302" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3l9 7.5M3 10.5L12 3" stroke="#FF4B4B" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      dumbbell: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><rect x="2" y="8" width="3.5" height="8" rx="1.2" fill="#1CB0F6"/><rect x="5.5" y="6" width="3" height="12" rx="1.2" fill="#1899D6"/><rect x="8.5" y="10.5" width="7" height="3" rx="1" fill="#FFC800"/><rect x="15.5" y="6" width="3" height="12" rx="1.2" fill="#1899D6"/><rect x="18.5" y="8" width="3.5" height="8" rx="1.2" fill="#1CB0F6"/></svg>`,
+      leaderboard: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="5.5" height="9" rx="1.2" fill="#CE82FF"/><rect x="9.25" y="5" width="5.5" height="15" rx="1.2" fill="#FFC800"/><rect x="15.5" y="13.5" width="5.5" height="6.5" rx="1.2" fill="#FF9600"/></svg>`,
+      quests: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#FF4B4B"/><circle cx="12" cy="12" r="6" fill="#fff"/><circle cx="12" cy="12" r="3" fill="#FF4B4B"/></svg>`,
+      shop: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><path d="M4 9l1.5-5h13L20 9v1.5a2.5 2.5 0 01-5 0 2.5 2.5 0 01-5 0 2.5 2.5 0 01-5 0V9z" fill="#FF4B4B"/><rect x="5" y="11" width="14" height="9.5" rx="1.5" fill="#FFC800"/><rect x="9.5" y="14.5" width="5" height="6" rx="1" fill="#1CB0F6"/></svg>`,
+      profile: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4.5" fill="#CE82FF"/><path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7" fill="#A24EE0"/></svg>`
+    };
+
+    function renderOwl(mood = 'happy', outfit = 'classic', sizeClass = 'w-full h-full') {
+      const eyeOpenLeft = mood === 'wink'
+        ? `<path d="M31 46 Q37 40 43 46" stroke="#1f2937" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+        : mood === 'sad'
+        ? `<ellipse cx="37" cy="46" rx="6" ry="5" fill="#1f2937"/><circle cx="35" cy="44" r="2" fill="#fff"/><path d="M30 37 L43 41" stroke="#46a302" stroke-width="3.2" stroke-linecap="round"/>`
+        : mood === 'sleep'
+        ? `<path d="M31 46 Q37 51 43 46" stroke="#1f2937" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+        : `<ellipse cx="37" cy="45" rx="6" ry="7" fill="#1f2937"/><circle cx="35" cy="42.5" r="2.3" fill="#fff"/>`;
+
+      const eyeOpenRight = mood === 'sad'
+        ? `<ellipse cx="63" cy="46" rx="6" ry="5" fill="#1f2937"/><circle cx="61" cy="44" r="2" fill="#fff"/><path d="M70 37 L57 41" stroke="#46a302" stroke-width="3.2" stroke-linecap="round"/>`
+        : mood === 'sleep'
+        ? `<path d="M57 46 Q63 51 69 46" stroke="#1f2937" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+        : `<ellipse cx="63" cy="45" rx="6" ry="7" fill="#1f2937"/><circle cx="61" cy="42.5" r="2.3" fill="#fff"/>`;
+
+      const leftWing = mood === 'cheer'
+        ? `<ellipse cx="14" cy="54" rx="9" ry="18" transform="rotate(-38 14 54)" fill="#46a302"/>`
+        : `<ellipse cx="18" cy="66" rx="8" ry="16" transform="rotate(14 18 66)" fill="#46a302"/>`;
+      const rightWing = mood === 'cheer'
+        ? `<ellipse cx="86" cy="54" rx="9" ry="18" transform="rotate(38 86 54)" fill="#46a302"/>`
+        : `<ellipse cx="82" cy="66" rx="8" ry="16" transform="rotate(-14 82 66)" fill="#46a302"/>`;
+
+      let accessory = '';
+      if (outfit === 'sunglasses') {
+        accessory = `
+          <rect x="24" y="37" width="24" height="15" rx="6" fill="#111827" stroke="#374151" stroke-width="2"/>
+          <rect x="52" y="37" width="24" height="15" rx="6" fill="#111827" stroke="#374151" stroke-width="2"/>
+          <line x1="48" y1="43" x2="52" y2="43" stroke="#111827" stroke-width="3"/>
+          <path d="M29 41 L35 41 L31 48" stroke="#fff" stroke-width="2" opacity="0.45" fill="none" stroke-linecap="round"/>
+          <path d="M57 41 L63 41 L59 48" stroke="#fff" stroke-width="2" opacity="0.45" fill="none" stroke-linecap="round"/>
+        `;
+      } else if (outfit === 'crown') {
+        accessory = `
+          <path d="M30 24 L34 8 L45 17 L50 5 L55 17 L66 8 L70 24 Z" fill="#FFC800" stroke="#B58000" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="50" cy="18" r="2.6" fill="#FF4B4B"/>
+          <circle cx="38" cy="19" r="1.9" fill="#1CB0F6"/>
+          <circle cx="62" cy="19" r="1.9" fill="#1CB0F6"/>
+        `;
+      } else if (outfit === 'scarf') {
+        accessory = `
+          <path d="M24 66 Q50 75 76 66 Q75 76 50 82 Q25 76 24 66 Z" fill="#FF4B4B" stroke="#B91C1C" stroke-width="2"/>
+          <path d="M60 72 L70 92 L58 94 L52 75 Z" fill="#FF4B4B" stroke="#B91C1C" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="56" y1="84" x2="66" y2="83" stroke="#FFC800" stroke-width="2.4"/>
+        `;
+      } else if (outfit === 'wizard') {
+        accessory = `
+          <path d="M20 26 L50 2 L80 26 Z" fill="#A24EE0" stroke="#6B21A8" stroke-width="2.4" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="26" rx="34" ry="6" fill="#CE82FF" stroke="#6B21A8" stroke-width="2.4"/>
+          <circle cx="50" cy="15" r="3" fill="#FFC800"/>
+          <circle cx="40" cy="20" r="1.8" fill="#FFF3B0"/>
+        `;
+      }
+
+      const beak = mood === 'cheer'
+        ? `<path d="M43 52 Q50 47 57 52 L50 64 Z" fill="#FFC800" stroke="#D97700" stroke-width="1.5"/>`
+        : `<path d="M44 51 Q50 47 56 51 Q53 59 50 62 Q47 59 44 51 Z" fill="#FFC800" stroke="#D97700" stroke-width="1.4"/>`;
+
+      return `
+        <svg class="${sizeClass}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Feet -->
+          <ellipse cx="38" cy="91" rx="8" ry="4.5" fill="#FF9600"/>
+          <ellipse cx="62" cy="91" rx="8" ry="4.5" fill="#FF9600"/>
+          <!-- Wings -->
+          ${leftWing}
+          ${rightWing}
+          <!-- Body -->
+          <rect x="19" y="18" width="62" height="72" rx="30" fill="#58CC02"/>
+          <!-- Belly -->
+          <ellipse cx="50" cy="72" rx="22" ry="15" fill="#89E219"/>
+          <path d="M38 69 Q42 73 46 69 M50 72 Q54 76 58 72 M44 76 Q48 80 52 76" stroke="#58CC02" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <!-- Tuft ears -->
+          <path d="M26 24 L20 12 L34 20 Z" fill="#58CC02"/>
+          <path d="M74 24 L80 12 L66 20 Z" fill="#58CC02"/>
+          <!-- Eye masks -->
+          <ellipse cx="36" cy="44" rx="14" ry="13.5" fill="#89E219"/>
+          <ellipse cx="64" cy="44" rx="14" ry="13.5" fill="#89E219"/>
+          <!-- Eyeballs -->
+          <circle cx="37" cy="45" r="10.5" fill="#FFFFFF"/>
+          <circle cx="63" cy="45" r="10.5" fill="#FFFFFF"/>
+          ${eyeOpenLeft}
+          ${eyeOpenRight}
+          ${beak}
+          ${mood === 'cheer' ? `<circle cx="26" cy="54" r="3.8" fill="#FF9494" opacity="0.55"/><circle cx="74" cy="54" r="3.8" fill="#FF9494" opacity="0.55"/>` : ''}
+          ${accessory}
+        </svg>`;
+    }
+
+    // =========================================================================
+    // CURRICULUM DATA (4 Complete Courses: Spanish, French, Japanese, Hindi)
+    // =========================================================================
+    const COURSES = {
+      es: {
+        id: 'es', name: 'Spanish', native: 'Español', flag: '🇪🇸', locale: 'es-ES',
+        accents: ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'],
+        units: [
+          {
+            id: 'es-u1', number: 1, title: 'Form basic sentences', color: '#58CC02', dark: '#46A302',
+            guide: {
+              tip: 'In Spanish, nouns have grammatical gender: "el" for masculine (el pan = the bread) and "la" for feminine (la leche = the milk). Notice how upside-down ¿ and ¡ mark the start of questions and exclamations!',
+              phrases: [
+                { target: '¡Hola! ¿Cómo estás?', pron: 'OH-lah, KOH-moh ehs-TAHS', en: 'Hello! How are you?' },
+                { target: 'Buenos días', pron: 'BWEH-nohs DEE-ahs', en: 'Good morning' },
+                { target: 'Un café, por favor', pron: 'oon kah-FEH, pohr fah-VOHR', en: 'A coffee, please' },
+                { target: 'Muchas gracias', pron: 'MOO-chahs GRAH-syahs', en: 'Thank you very much' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'es-1', type: 'lesson', title: 'Greetings', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does this mean?', target: 'Hola', audio: 'Hola', options: ['Hello', 'Goodbye', 'Please', 'Water'], answer: 'Hello' },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'Buenos días', audio: 'Buenos días', answer: ['Good', 'morning'], bank: ['Good', 'morning', 'night', 'coffee', 'please', 'bye'] },
+                  { kind: 'pairs', prompt: 'Tap the matching pairs', pairs: [['Hola', 'Hello'], ['Adiós', 'Goodbye'], ['Gracias', 'Thank you'], ['Por favor', 'Please']] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'Mucho gusto', hint: 'MOO-choh GOOS-toh', answer: ['Nice', 'to', 'meet', 'you'], bank: ['Nice', 'to', 'meet', 'you', 'good', 'night', 'hello'] },
+                  { kind: 'blank', prompt: 'Complete the sentence', sentence: '¡_____ noches!', hint: 'Good night!', options: ['Buenas', 'Agua', 'Pan', 'Gracias'], answer: 'Buenas' },
+                  { kind: 'type', prompt: 'Type this in Spanish', target: 'Thank you', answer: 'gracias', accepted: ['gracias', 'muchas gracias'], audio: 'Gracias' }
+                ]
+              },
+              {
+                id: 'es-2', type: 'lesson', title: 'Core Basics', icon: 'book', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'Which one is "water"?', target: 'water', options: ['el agua', 'el pan', 'la leche', 'el niño'], answer: 'el agua', optionAudio: true },
+                  { kind: 'wordbank', prompt: 'Translate this sentence', target: 'Yo bebo agua', audio: 'Yo bebo agua', answer: ['I', 'drink', 'water'], bank: ['I', 'drink', 'water', 'eat', 'bread', 'milk', 'you'] },
+                  { kind: 'pairs', prompt: 'Match the food & drinks', pairs: [['el pan', 'bread'], ['el agua', 'water'], ['la leche', 'milk'], ['la manzana', 'apple']] },
+                  { kind: 'blank', prompt: 'Fill in the blank', sentence: 'Yo _____ pan.', hint: 'I eat bread.', options: ['como', 'bebo', 'hola', 'soy'], answer: 'como' },
+                  { kind: 'listen', prompt: 'What did you hear?', audio: 'La mujer come pan', hint: 'lah moo-HEHR KOH-meh pahn', answer: ['The', 'woman', 'eats', 'bread'], bank: ['The', 'woman', 'eats', 'bread', 'man', 'drinks', 'water'] },
+                  { kind: 'type', prompt: 'Translate into Spanish', target: 'I drink milk', answer: 'yo bebo leche', accepted: ['yo bebo leche', 'bebo leche'], audio: 'Yo bebo leche' }
+                ]
+              },
+              { id: 'es-c1', type: 'chest', title: 'Bonus Chest', gems: 25 },
+              {
+                id: 'es-3', type: 'lesson', title: 'People', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does "el hombre" mean?', target: 'el hombre', audio: 'el hombre', options: ['the man', 'the woman', 'the boy', 'the cat'], answer: 'the man' },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'Ella es una niña', audio: 'Ella es una niña', answer: ['She', 'is', 'a', 'girl'], bank: ['She', 'is', 'a', 'girl', 'he', 'boy', 'the', 'woman'] },
+                  { kind: 'pairs', prompt: 'Tap the matching pairs', pairs: [['yo', 'I'], ['tú', 'you'], ['él', 'he'], ['ella', 'she']] },
+                  { kind: 'blank', prompt: 'Choose the right word', sentence: 'Él _____ un hombre.', hint: 'He is a man.', options: ['es', 'soy', 'son', 'come'], answer: 'es' },
+                  { kind: 'type', prompt: 'Type this in Spanish', target: 'I am a woman', answer: 'yo soy una mujer', accepted: ['yo soy una mujer', 'soy una mujer'], audio: 'Yo soy una mujer' }
+                ]
+              },
+              {
+                id: 'es-4', type: 'trophy', title: 'Unit 1 Review', icon: 'trophy', xp: 30,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Quick warm-up match!', pairs: [['Buenos días', 'Good morning'], ['la leche', 'milk'], ['un hombre', 'a man'], ['gracias', 'thank you']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'Hola, yo soy un niño', audio: 'Hola, yo soy un niño', answer: ['Hello,', 'I', 'am', 'a', 'boy'], bank: ['Hello,', 'I', 'am', 'a', 'boy', 'girl', 'you', 'drink'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'El hombre bebe agua', hint: 'ehl OHM-breh BEH-beh AH-gwah', answer: ['The', 'man', 'drinks', 'water'], bank: ['The', 'man', 'drinks', 'water', 'eats', 'bread', 'woman'] },
+                  { kind: 'blank', prompt: 'Complete the greeting', sentence: '¡_____ días, señor!', hint: 'Good morning, sir!', options: ['Buenos', 'Buenas', 'Gracias', 'Soy'], answer: 'Buenos' },
+                  { kind: 'type', prompt: 'Write "goodbye" in Spanish', target: 'Goodbye', answer: 'adiós', accepted: ['adios', 'adiós'], audio: 'Adiós' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'es-u2', number: 2, title: 'Order at a café', color: '#CE82FF', dark: '#A24EE0',
+            guide: {
+              tip: 'Use "quisiera" (I would like) or "quiero" (I want) to order politely. Always pair it with "por favor"!',
+              phrases: [
+                { target: 'Un té con limón, por favor', pron: 'oon teh kohn lee-MOHN', en: 'A tea with lemon, please' },
+                { target: 'La cuenta, por favor', pron: 'lah KWEHN-tah, pohr fah-VOHR', en: 'The check, please' },
+                { target: '¿Cuánto cuesta?', pron: 'KWAHN-toh KWEHS-tah', en: 'How much does it cost?' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'es-5', type: 'lesson', title: 'At the Café', icon: 'star', xp: 20,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What is "un café con leche"?', target: 'un café con leche', audio: 'un café con leche', options: ['a coffee with milk', 'a cup of tea', 'a glass of juice', 'a sandwich'], answer: 'a coffee with milk' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'Quiero un té por favor', audio: 'Quiero un té por favor', answer: ['I', 'want', 'a', 'tea', 'please'], bank: ['I', 'want', 'a', 'tea', 'please', 'coffee', 'check', 'water'] },
+                  { kind: 'pairs', prompt: 'Match the café words', pairs: [['el café', 'coffee'], ['el té', 'tea'], ['el azúcar', 'sugar'], ['la cuenta', 'the check']] },
+                  { kind: 'blank', prompt: 'Complete politely', sentence: 'La _____, por favor.', hint: 'The check, please.', options: ['cuenta', 'mesa', 'noche', 'niña'], answer: 'cuenta' },
+                  { kind: 'type', prompt: 'Type "A coffee, please"', target: 'A coffee, please', answer: 'un café por favor', accepted: ['un cafe por favor', 'un café por favor', 'un café, por favor', 'un cafe, por favor'], audio: 'Un café, por favor' }
+                ]
+              },
+              {
+                id: 'es-6', type: 'lesson', title: 'Numbers', icon: 'book', xp: 20,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match the numbers', pairs: [['uno', '1'], ['dos', '2'], ['tres', '3'], ['cuatro', '4'], ['cinco', '5']] },
+                  { kind: 'mcq', prompt: 'How do you say "ten"?', target: 'ten', options: ['diez', 'siete', 'ocho', 'cinco'], answer: 'diez', optionAudio: true },
+                  { kind: 'wordbank', prompt: 'Translate this sentence', target: 'Dos cafés por favor', audio: 'Dos cafés por favor', answer: ['Two', 'coffees', 'please'], bank: ['Two', 'coffees', 'please', 'Three', 'teas', 'one'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'Tres euros', hint: 'trehs EH-oo-rohs', answer: ['Three', 'euros'], bank: ['Three', 'euros', 'Two', 'Five', 'dollars'] },
+                  { kind: 'type', prompt: 'Write "five" in Spanish', target: 'five', answer: 'cinco', accepted: ['cinco'], audio: 'cinco' }
+                ]
+              },
+              { id: 'es-c2', type: 'chest', title: 'Café Treasure', gems: 35 },
+              {
+                id: 'es-7', type: 'trophy', title: 'Unit 2 Review', icon: 'trophy', xp: 35,
+                exercises: [
+                  { kind: 'mcq', prompt: 'How do you ask the price?', target: '¿Cuánto cuesta?', audio: '¿Cuánto cuesta?', options: ['How much is it?', 'Where is the exit?', 'What is your name?', 'How are you?'], answer: 'How much is it?' },
+                  { kind: 'wordbank', prompt: 'Translate this order', target: 'Quiero tres panes', audio: 'Quiero tres panes', answer: ['I', 'want', 'three', 'loaves'], bank: ['I', 'want', 'three', 'loaves', 'two', 'coffees', 'drink'] },
+                  { kind: 'pairs', prompt: 'Match key phrases', pairs: [['quiero', 'I want'], ['con azúcar', 'with sugar'], ['dos', 'two'], ['diez', 'ten']] },
+                  { kind: 'type', prompt: 'Type "the check, please"', target: 'The check, please', answer: 'la cuenta por favor', accepted: ['la cuenta por favor', 'la cuenta, por favor'], audio: 'La cuenta, por favor' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'es-u3', number: 3, title: 'Travel & directions', color: '#00CD9C', dark: '#009F79',
+            guide: {
+              tip: 'To ask where something is, use "¿Dónde está...?" (Where is...?). Directions are super handy: "izquierda" (left) and "derecha" (right)!',
+              phrases: [
+                { target: '¿Dónde está el aeropuerto?', pron: 'DOHN-deh ehs-TAH ehl ah-eh-roh-PWEHR-toh', en: 'Where is the airport?' },
+                { target: 'A la derecha', pron: 'ah lah deh-REH-chah', en: 'To the right' },
+                { target: 'Un boleto a Madrid', pron: 'oon boh-LEH-toh ah mah-DREED', en: 'A ticket to Madrid' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'es-8', type: 'lesson', title: 'Getting Around', icon: 'star', xp: 20,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What is "el aeropuerto"?', target: 'el aeropuerto', audio: 'el aeropuerto', options: ['the airport', 'the hotel', 'the train', 'the beach'], answer: 'the airport' },
+                  { kind: 'pairs', prompt: 'Match travel words', pairs: [['el tren', 'train'], ['el hotel', 'hotel'], ['el boleto', 'ticket'], ['la calle', 'street']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: '¿Dónde está el hotel?', audio: '¿Dónde está el hotel?', answer: ['Where', 'is', 'the', 'hotel?'], bank: ['Where', 'is', 'the', 'hotel?', 'airport?', 'train', 'here'] },
+                  { kind: 'blank', prompt: 'Complete the direction', sentence: 'A la _____', hint: 'To the right', options: ['derecha', 'leche', 'cuenta', 'tarde'], answer: 'derecha' }
+                ]
+              },
+              {
+                id: 'es-9', type: 'trophy', title: 'Unit 3 Mastery', icon: 'trophy', xp: 40,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Final travel match', pairs: [['izquierda', 'left'], ['derecha', 'right'], ['mapa', 'map'], ['aquí', 'here']] },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'Necesito un boleto', audio: 'Necesito un boleto', answer: ['I', 'need', 'a', 'ticket'], bank: ['I', 'need', 'a', 'ticket', 'want', 'hotel', 'two'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'El tren llega pronto', hint: 'ehl trehn YEH-gah PROHN-toh', answer: ['The', 'train', 'arrives', 'soon'], bank: ['The', 'train', 'arrives', 'soon', 'bus', 'leaves', 'late'] },
+                  { kind: 'type', prompt: 'Type "Where is the train?"', target: 'Where is the train?', answer: 'dónde está el tren', accepted: ['donde esta el tren', 'dónde está el tren', '¿dónde está el tren?'], audio: '¿Dónde está el tren?' }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      fr: {
+        id: 'fr', name: 'French', native: 'Français', flag: '🇫🇷', locale: 'fr-FR',
+        accents: ['é', 'è', 'ê', 'à', 'ç', 'ô', 'ù', 'î'],
+        units: [
+          {
+            id: 'fr-u1', number: 1, title: 'Say hello & order', color: '#58CC02', dark: '#46A302',
+            guide: {
+              tip: 'French has silent final letters! In "croissant", the final "t" is silent. Use "s’il vous plaît" to say please politely.',
+              phrases: [
+                { target: 'Bonjour !', pron: 'bohn-ZHOOR', en: 'Hello / Good day!' },
+                { target: 'Un croissant, s’il vous plaît', pron: 'uhn krwah-SAHN, seel voo PLEH', en: 'A croissant, please' },
+                { target: 'Merci beaucoup', pron: 'mehr-SEE boh-KOO', en: 'Thank you very much' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'fr-1', type: 'lesson', title: 'Salutations', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does "Bonjour" mean?', target: 'Bonjour', audio: 'Bonjour', options: ['Hello', 'Goodnight', 'Excuse me', 'Bread'], answer: 'Hello' },
+                  { kind: 'pairs', prompt: 'Match the greetings', pairs: [['Bonjour', 'Hello'], ['Merci', 'Thank you'], ['Au revoir', 'Goodbye'], ['Oui', 'Yes']] },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'Merci beaucoup', audio: 'Merci beaucoup', answer: ['Thank', 'you', 'very', 'much'], bank: ['Thank', 'you', 'very', 'much', 'please', 'good', 'hello'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'Bonne nuit', hint: 'bohn NWEE', answer: ['Good', 'night'], bank: ['Good', 'night', 'morning', 'bye', 'please'] },
+                  { kind: 'type', prompt: 'Type "thank you" in French', target: 'Thank you', answer: 'merci', accepted: ['merci', 'merci beaucoup'], audio: 'Merci' }
+                ]
+              },
+              {
+                id: 'fr-2', type: 'lesson', title: 'Boulangerie', icon: 'book', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What is "le pain"?', target: 'le pain', audio: 'le pain', options: ['the bread', 'the cat', 'the milk', 'the wine'], answer: 'the bread' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'Un croissant et un café', audio: 'Un croissant et un café', answer: ['A', 'croissant', 'and', 'a', 'coffee'], bank: ['A', 'croissant', 'and', 'a', 'coffee', 'tea', 'bread'] },
+                  { kind: 'pairs', prompt: 'Match food words', pairs: [['le café', 'coffee'], ['le thé', 'tea'], ['le fromage', 'cheese'], ['l’eau', 'water']] },
+                  { kind: 'blank', prompt: 'Complete politely', sentence: 'Un café, s’il vous _____.', hint: 'A coffee, please.', options: ['plaît', 'nuit', 'chat', 'pain'], answer: 'plaît' }
+                ]
+              },
+              { id: 'fr-c1', type: 'chest', title: 'Paris Chest', gems: 25 },
+              {
+                id: 'fr-3', type: 'trophy', title: 'Unit 1 Review', icon: 'trophy', xp: 30,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match the essentials', pairs: [['bonjour', 'hello'], ['non', 'no'], ['le chat', 'the cat'], ['l’eau', 'water']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'Je mange du pain', audio: 'Je mange du pain', answer: ['I', 'eat', 'bread'], bank: ['I', 'eat', 'bread', 'drink', 'coffee', 'you'] },
+                  { kind: 'type', prompt: 'Write "hello" in French', target: 'Hello', answer: 'bonjour', accepted: ['bonjour', 'salut'], audio: 'Bonjour' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'fr-u2', number: 2, title: 'Numbers & basics', color: '#1CB0F6', dark: '#1899D6',
+            guide: {
+              tip: 'French numbers 1 to 5 are super rhythmic: un, deux, trois, quatre, cinq. Remember "s" at the end of "trois" is silent!',
+              phrases: [
+                { target: 'Comment allez-vous ?', pron: 'koh-MAHN tah-leh VOO', en: 'How are you?' },
+                { target: 'Je m’appelle...', pron: 'zhuh mah-PEHL', en: 'My name is...' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'fr-4', type: 'lesson', title: 'Numbers 1–5', icon: 'star', xp: 20,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match French numbers', pairs: [['un', '1'], ['deux', '2'], ['trois', '3'], ['quatre', '4'], ['cinq', '5']] },
+                  { kind: 'mcq', prompt: 'What is "trois"?', target: 'trois', audio: 'trois', options: ['Three', 'Two', 'Four', 'Five'], answer: 'Three' },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'Deux croissants', hint: 'duh krwah-SAHN', answer: ['Two', 'croissants'], bank: ['Two', 'croissants', 'Three', 'coffees', 'One'] }
+                ]
+              },
+              {
+                id: 'fr-5', type: 'trophy', title: 'French Milestone', icon: 'trophy', xp: 35,
+                exercises: [
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'Je vais bien merci', audio: 'Je vais bien merci', answer: ['I', 'am', 'well', 'thank', 'you'], bank: ['I', 'am', 'well', 'thank', 'you', 'tired', 'no'] },
+                  { kind: 'type', prompt: 'Type "goodbye" in French', target: 'Goodbye', answer: 'au revoir', accepted: ['au revoir', 'salut'], audio: 'Au revoir' }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      ja: {
+        id: 'ja', name: 'Japanese', native: '日本語', flag: '🇯🇵', locale: 'ja-JP',
+        accents: [],
+        units: [
+          {
+            id: 'ja-u1', number: 1, title: 'First words & greetings', color: '#58CC02', dark: '#46A302',
+            guide: {
+              tip: 'Japanese uses polite endings like "desu" (is/am). Tap any speaker button to hear clear pronunciation!',
+              phrases: [
+                { target: 'こんにちは (konnichiwa)', pron: 'kohn-nee-chee-wah', en: 'Hello / Good afternoon' },
+                { target: 'ありがとう (arigatō)', pron: 'ah-ree-gah-toh', en: 'Thank you' },
+                { target: 'みずをください (mizu o kudasai)', pron: 'mee-zoo oh koo-dah-sai', en: 'Water, please' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'ja-1', type: 'lesson', title: 'Greetings', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does こんにちは mean?', target: 'こんにちは (konnichiwa)', audio: 'こんにちは', options: ['Hello', 'Thank you', 'Water', 'Goodnight'], answer: 'Hello' },
+                  { kind: 'pairs', prompt: 'Match Japanese greetings', pairs: [['こんにちは', 'Hello'], ['ありがとう', 'Thank you'], ['さようなら', 'Goodbye'], ['はい', 'Yes']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'おはよう ございます (ohayō gozaimasu)', audio: 'おはようございます', answer: ['Good', 'morning'], bank: ['Good', 'morning', 'night', 'water', 'tea', 'bye'] },
+                  { kind: 'listen', prompt: 'What did you hear?', audio: 'ありがとうございます', hint: 'arigatō gozaimasu', answer: ['Thank', 'you', 'very', 'much'], bank: ['Thank', 'you', 'very', 'much', 'Excuse', 'me', 'Hello'] },
+                  { kind: 'type', prompt: 'Write "hello" in romaji', target: 'こんにちは', answer: 'konnichiwa', accepted: ['konnichiwa', 'konichiwa', 'こんにちは'], audio: 'こんにちは' }
+                ]
+              },
+              {
+                id: 'ja-2', type: 'lesson', title: 'Food & Drink', icon: 'book', xp: 15,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match the drinks & food', pairs: [['みず (mizu)', 'water'], ['おちゃ (ocha)', 'green tea'], ['すし (sushi)', 'sushi'], ['ごはん (gohan)', 'rice']] },
+                  { kind: 'mcq', prompt: 'How do you say "green tea"?', target: 'green tea', options: ['おちゃ (ocha)', 'みず (mizu)', 'パン (pan)', 'ねこ (neko)'], answer: 'おちゃ (ocha)' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'すし と おちゃ', audio: 'すしとおちゃ', answer: ['Sushi', 'and', 'tea'], bank: ['Sushi', 'and', 'tea', 'water', 'rice', 'cat'] },
+                  { kind: 'blank', prompt: 'Ask politely for water', sentence: 'みず を _____。(mizu o ___)', hint: 'Water, please.', options: ['ください', 'おはよう', 'さようなら', 'はい'], answer: 'ください' }
+                ]
+              },
+              { id: 'ja-c1', type: 'chest', title: 'Tokyo Chest', gems: 25 },
+              {
+                id: 'ja-3', type: 'trophy', title: 'Unit 1 Review', icon: 'trophy', xp: 30,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Quick match!', pairs: [['いいえ', 'No'], ['はい', 'Yes'], ['おちゃ', 'Tea'], ['ありがとう', 'Thanks']] },
+                  { kind: 'wordbank', prompt: 'Translate this phrase', target: 'みず を ください', audio: 'みずをください', answer: ['Water,', 'please'], bank: ['Water,', 'please', 'Tea,', 'rice', 'hello'] },
+                  { kind: 'type', prompt: 'Type "thank you" in romaji', target: 'ありがとう', answer: 'arigato', accepted: ['arigato', 'arigatou', 'ありがとう'], audio: 'ありがとう' }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      hi: {
+        id: 'hi', name: 'Hindi', native: 'हिन्दी', flag: '🇮🇳', locale: 'hi-IN',
+        accents: [],
+        units: [
+          {
+            id: 'hi-u1', number: 1, title: 'Namaste & daily basics', color: '#FF9600', dark: '#D97700',
+            guide: {
+              tip: 'Hindi uses the Devanagari script and respectful forms. "नमस्ते (namaste)" works anytime of day, and "जी (ji)" adds politeness!',
+              phrases: [
+                { target: 'नमस्ते (namaste)', pron: 'nuh-muhs-TAY', en: 'Hello / Greetings' },
+                { target: 'धन्यवाद (dhanyavād)', pron: 'dhuhn-yuh-VAAD', en: 'Thank you' },
+                { target: 'एक चाय दीजिए (ek chai dījiye)', pron: 'ayk chai DEE-jee-yay', en: 'One tea, please' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'hi-1', type: 'lesson', title: 'Greetings', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does नमस्ते mean?', target: 'नमस्ते (namaste)', audio: 'नमस्ते', options: ['Hello', 'Water', 'Goodnight', 'Sorry'], answer: 'Hello' },
+                  { kind: 'pairs', prompt: 'Match Hindi essentials', pairs: [['नमस्ते', 'Hello'], ['धन्यवाद', 'Thank you'], ['हाँ', 'Yes'], ['नहीं', 'No']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'आप कैसे हैं? (aap kaise hain?)', audio: 'आप कैसे हैं?', answer: ['How', 'are', 'you?'], bank: ['How', 'are', 'you?', 'I', 'am', 'fine', 'tea'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'मैं ठीक हूँ', hint: 'main theek hoon', answer: ['I', 'am', 'fine'], bank: ['I', 'am', 'fine', 'good', 'morning', 'water'] },
+                  { kind: 'type', prompt: 'Type "hello" in Hindi (romaji)', target: 'नमस्ते', answer: 'namaste', accepted: ['namaste', 'नमस्ते'], audio: 'नमस्ते' }
+                ]
+              },
+              {
+                id: 'hi-2', type: 'lesson', title: 'Food & Chai', icon: 'book', xp: 15,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match food & drink words', pairs: [['चाय (chai)', 'tea'], ['पानी (paani)', 'water'], ['रोटी (roti)', 'flatbread'], ['दूध (doodh)', 'milk']] },
+                  { kind: 'mcq', prompt: 'Which word means "water"?', target: 'water', options: ['पानी (paani)', 'चाय (chai)', 'रोटी (roti)', 'घर (ghar)'], answer: 'पानी (paani)' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'एक चाय दीजिए', audio: 'एक चाय दीजिए', answer: ['One', 'tea,', 'please'], bank: ['One', 'tea,', 'please', 'Two', 'water', 'milk'] },
+                  { kind: 'blank', prompt: 'Complete the sentence', sentence: 'मुझे _____ चाहिए। (mujhe ___ chahiye)', hint: 'I need water.', options: ['पानी', 'नमस्ते', 'हाँ', 'नहीं'], answer: 'पानी' }
+                ]
+              },
+              { id: 'hi-c1', type: 'chest', title: 'Jaipur Chest', gems: 25 },
+              {
+                id: 'hi-3', type: 'trophy', title: 'Unit 1 Review', icon: 'trophy', xp: 30,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Final Hindi match', pairs: [['दोस्त', 'friend'], ['घर', 'home'], ['किताब', 'book'], ['चाय', 'tea']] },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'नमस्ते दोस्त', audio: 'नमस्ते दोस्त', answer: ['Hello', 'friend'], bank: ['Hello', 'friend', 'Goodbye', 'water', 'book'] },
+                  { kind: 'type', prompt: 'Type "thank you" in romaji', target: 'धन्यवाद', answer: 'dhanyavad', accepted: ['dhanyavad', 'dhanyavaad', 'shukriya', 'धन्यवाद'], audio: 'धन्यवाद' }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      ta: {
+        id: 'ta', name: 'Tamil', native: 'தமிழ்', flag: '🇮🇳', locale: 'ta-IN',
+        accents: [],
+        units: [
+          {
+            id: 'ta-u1', number: 1, title: 'Vanakkam & everyday basics', color: '#FF9600', dark: '#D97700',
+            guide: {
+              tip: 'Tamil is one of the world’s oldest classical languages! "வணக்கம் (vanakkam)" works politely at any time of day, and adding "கொடுங்கள் (kodungal)" makes requests warm and respectful.',
+              phrases: [
+                { target: 'வணக்கம் (vanakkam)', pron: 'vuh-NUHK-kuhm', en: 'Hello / Greetings' },
+                { target: 'நன்றி (nanri)', pron: 'NUHN-ree', en: 'Thank you' },
+                { target: 'எப்படி இருக்கிறீர்கள்? (eppadi irukkireergal?)', pron: 'EHP-puh-dee ee-rook-kee-REER-guhl', en: 'How are you?' },
+                { target: 'தண்ணீர் கொடுங்கள் (thanneer kodungal)', pron: 'thuhn-NEER koh-DOON-guhl', en: 'Water, please' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'ta-1', type: 'lesson', title: 'Greetings', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does வணக்கம் mean?', target: 'வணக்கம் (vanakkam)', audio: 'வணக்கம்', options: ['Hello', 'Water', 'Goodbye', 'No'], answer: 'Hello' },
+                  { kind: 'pairs', prompt: 'Match Tamil essentials', pairs: [['வணக்கம்', 'Hello'], ['நன்றி', 'Thank you'], ['ஆம்', 'Yes'], ['இல்லை', 'No']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'நீங்கள் எப்படி இருக்கிறீர்கள்?', audio: 'நீங்கள் எப்படி இருக்கிறீர்கள்?', answer: ['How', 'are', 'you?'], bank: ['How', 'are', 'you?', 'I', 'am', 'fine', 'tea'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'நான் நலமாக இருக்கிறேன்', hint: 'naan nalamaaga irukkiren', answer: ['I', 'am', 'fine'], bank: ['I', 'am', 'fine', 'good', 'morning', 'water'] },
+                  { kind: 'type', prompt: 'Type "hello" in Tamil (romaji)', target: 'வணக்கம்', answer: 'vanakkam', accepted: ['vanakkam', 'வணக்கம்'], audio: 'வணக்கம்' }
+                ]
+              },
+              {
+                id: 'ta-2', type: 'lesson', title: 'Food & Drink', icon: 'book', xp: 15,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match food & drink words', pairs: [['தண்ணீர் (thanneer)', 'water'], ['தேநீர் (theneer)', 'tea'], ['பால் (paal)', 'milk'], ['சாதம் (saatham)', 'rice']] },
+                  { kind: 'mcq', prompt: 'Which word means "water"?', target: 'water', options: ['தண்ணீர் (thanneer)', 'தேநீர் (theneer)', 'பால் (paal)', 'வீடு (veedu)'], answer: 'தண்ணீர் (thanneer)' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'ஒரு தேநீர் கொடுங்கள்', audio: 'ஒரு தேநீர் கொடுங்கள்', answer: ['One', 'tea,', 'please'], bank: ['One', 'tea,', 'please', 'Two', 'water', 'milk'] },
+                  { kind: 'blank', prompt: 'Complete the sentence', sentence: 'எனக்கு _____ வேண்டும். (enakku ___ vendum)', hint: 'I need water.', options: ['தண்ணீர்', 'வணக்கம்', 'நன்றி', 'இல்லை'], answer: 'தண்ணீர்' }
+                ]
+              },
+              { id: 'ta-c1', type: 'chest', title: 'Chennai Chest', gems: 25 },
+              {
+                id: 'ta-3', type: 'lesson', title: 'Family & Home', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match family & home words', pairs: [['நண்பன்', 'friend'], ['அம்மா', 'mother'], ['அப்பா', 'father'], ['வீடு', 'home']] },
+                  { kind: 'mcq', prompt: 'What does நண்பன் mean?', target: 'நண்பன் (nanban)', audio: 'நண்பன்', options: ['Friend', 'Home', 'Book', 'Tea'], answer: 'Friend' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'அவர் என் நண்பர்', audio: 'அவர் என் நண்பர்', answer: ['He', 'is', 'my', 'friend'], bank: ['He', 'is', 'my', 'friend', 'home', 'tea', 'two'] }
+                ]
+              },
+              {
+                id: 'ta-4', type: 'trophy', title: 'Unit 1 Review', icon: 'trophy', xp: 30,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Quick Tamil match', pairs: [['வணக்கம்', 'Hello'], ['நன்றி', 'Thanks'], ['பால்', 'Milk'], ['வீடு', 'Home']] },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'வணக்கம் நண்பா', audio: 'வணக்கம் நண்பா', answer: ['Hello', 'friend'], bank: ['Hello', 'friend', 'Goodbye', 'water', 'book'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'மிக்க நன்றி', hint: 'mikka nanri', answer: ['Thank', 'you', 'very', 'much'], bank: ['Thank', 'you', 'very', 'much', 'Hello', 'water'] },
+                  { kind: 'type', prompt: 'Type "thank you" in romaji', target: 'நன்றி', answer: 'nanri', accepted: ['nanri', 'nandri', 'mikka nanri', 'நன்றி'], audio: 'நன்றி' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'ta-u2', number: 2, title: 'Numbers & around town', color: '#00CD9C', dark: '#009F79',
+            guide: {
+              tip: 'Counting in Tamil flows smoothly: ஒன்று (onru = 1), இரண்டு (irandu = 2), மூன்று (moondru = 3), நான்கு (naangu = 4), ஐந்து (ainthu = 5).',
+              phrases: [
+                { target: 'இது என் வீடு (idhu en veedu)', pron: 'ee-dhoo ehn VEE-doo', en: 'This is my house' },
+                { target: 'இரண்டு தேநீர் (irandu theneer)', pron: 'ee-RUHN-doo thay-NEER', en: 'Two teas' },
+                { target: 'இங்கே வாருங்கள் (inge vaarungal)', pron: 'een-GAY VAA-roon-guhl', en: 'Please come here' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'ta-5', type: 'lesson', title: 'Numbers 1–5', icon: 'star', xp: 20,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match Tamil numbers', pairs: [['ஒன்று', '1'], ['இரண்டு', '2'], ['மூன்று', '3'], ['நான்கு', '4'], ['ஐந்து', '5']] },
+                  { kind: 'mcq', prompt: 'What is மூன்று?', target: 'மூன்று (moondru)', audio: 'மூன்று', options: ['Three', 'One', 'Four', 'Five'], answer: 'Three' },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'இரண்டு தேநீர்', hint: 'irandu theneer', answer: ['Two', 'teas'], bank: ['Two', 'teas', 'Three', 'waters', 'One'] }
+                ]
+              },
+              {
+                id: 'ta-6', type: 'trophy', title: 'Unit 2 Mastery', icon: 'trophy', xp: 35,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Everyday Tamil match', pairs: [['புத்தகம்', 'book'], ['பள்ளி', 'school'], ['வழி', 'way / road'], ['இங்கே', 'here']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'இது என் வீடு', audio: 'இது என் வீடு', answer: ['This', 'is', 'my', 'house'], bank: ['This', 'is', 'my', 'house', 'book', 'friend', 'tea'] },
+                  { kind: 'type', prompt: 'Type "one" in Tamil (romaji)', target: 'ஒன்று', answer: 'onru', accepted: ['onru', 'onnu', 'ondru', 'ஒன்று'], audio: 'ஒன்று' }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      te: {
+        id: 'te', name: 'Telugu', native: 'తెలుగు', flag: '🇮🇳', locale: 'te-IN',
+        accents: [],
+        units: [
+          {
+            id: 'te-u1', number: 1, title: 'Namaskaram & daily basics', color: '#1CB0F6', dark: '#1899D6',
+            guide: {
+              tip: 'Telugu words almost always end in soft vowel sounds — giving it the nickname "Italian of the East"! "నమస్కారం (namaskaram)" is a warm, respectful greeting.',
+              phrases: [
+                { target: 'నమస్కారం (namaskaram)', pron: 'nuh-muhs-KAA-ruhm', en: 'Hello / Greetings' },
+                { target: 'ధన్యవాదాలు (dhanyavaadaalu)', pron: 'dhuhn-yuh-vaa-DAA-loo', en: 'Thank you' },
+                { target: 'మీరు ఎలా ఉన్నారు? (meeru ela unnaaru?)', pron: 'MEE-roo eh-LAA oon-NAA-roo', en: 'How are you?' },
+                { target: 'మంచి నీళ్ళు ఇవ్వండి (manchi neellu ivvandi)', pron: 'MUHN-chee NEEL-loo iv-VUHN-dee', en: 'Water, please' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'te-1', type: 'lesson', title: 'Greetings', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'mcq', prompt: 'What does నమస్కారం mean?', target: 'నమస్కారం (namaskaram)', audio: 'నమస్కారం', options: ['Hello', 'Water', 'No', 'Milk'], answer: 'Hello' },
+                  { kind: 'pairs', prompt: 'Match Telugu essentials', pairs: [['నమస్కారం', 'Hello'], ['ధన్యవాదాలు', 'Thank you'], ['అవును', 'Yes'], ['కాదు', 'No']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'మీరు ఎలా ఉన్నారు?', audio: 'మీరు ఎలా ఉన్నారు?', answer: ['How', 'are', 'you?'], bank: ['How', 'are', 'you?', 'I', 'am', 'good', 'tea'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'నేను బాగున్నాను', hint: 'nenu baagunnaanu', answer: ['I', 'am', 'fine'], bank: ['I', 'am', 'fine', 'good', 'morning', 'water'] },
+                  { kind: 'type', prompt: 'Type "hello" in Telugu (romaji)', target: 'నమస్కారం', answer: 'namaskaram', accepted: ['namaskaram', 'namaste', 'నమస్కారం'], audio: 'నమస్కారం' }
+                ]
+              },
+              {
+                id: 'te-2', type: 'lesson', title: 'Food & Chai', icon: 'book', xp: 15,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match food & drink words', pairs: [['నీళ్ళు (neellu)', 'water'], ['టీ (tee)', 'tea'], ['పాలు (paalu)', 'milk'], ['అన్నం (annam)', 'rice']] },
+                  { kind: 'mcq', prompt: 'Which word means "water"?', target: 'water', options: ['నీళ్ళు (neellu)', 'టీ (tee)', 'పాలు (paalu)', 'ఇల్లు (illu)'], answer: 'నీళ్ళు (neellu)' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'ఒక టీ ఇవ్వండి', audio: 'ఒక టీ ఇవ్వండి', answer: ['One', 'tea,', 'please'], bank: ['One', 'tea,', 'please', 'Two', 'water', 'milk'] },
+                  { kind: 'blank', prompt: 'Complete the sentence', sentence: 'నాకు _____ కావాలి. (naaku ___ kaavaali)', hint: 'I need water.', options: ['నీళ్ళు', 'నమస్కారం', 'అవును', 'కాదు'], answer: 'నీళ్ళు' }
+                ]
+              },
+              { id: 'te-c1', type: 'chest', title: 'Hyderabad Chest', gems: 25 },
+              {
+                id: 'te-3', type: 'lesson', title: 'People & Home', icon: 'star', xp: 15,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match family & home words', pairs: [['స్నేహితుడు', 'friend'], ['అమ్మ', 'mother'], ['నాన్న', 'father'], ['ఇల్లు', 'home']] },
+                  { kind: 'mcq', prompt: 'What does ఇల్లు mean?', target: 'ఇల్లు (illu)', audio: 'ఇల్లు', options: ['Home', 'Friend', 'Tea', 'Book'], answer: 'Home' },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'ఇది నా ఇల్లు', audio: 'ఇది నా ఇల్లు', answer: ['This', 'is', 'my', 'home'], bank: ['This', 'is', 'my', 'home', 'book', 'tea', 'two'] }
+                ]
+              },
+              {
+                id: 'te-4', type: 'trophy', title: 'Unit 1 Review', icon: 'trophy', xp: 30,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Quick Telugu match', pairs: [['నమస్కారం', 'Hello'], ['పాలు', 'Milk'], ['ఇల్లు', 'Home'], ['అవును', 'Yes']] },
+                  { kind: 'wordbank', prompt: 'Write this in English', target: 'నమస్కారం మిత్రమా', audio: 'నమస్కారం మిత్రమా', answer: ['Hello', 'friend'], bank: ['Hello', 'friend', 'Goodbye', 'water', 'book'] },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'చాలా ధన్యవాదాలు', hint: 'chaalaa dhanyavaadaalu', answer: ['Thank', 'you', 'very', 'much'], bank: ['Thank', 'you', 'very', 'much', 'Hello', 'water'] },
+                  { kind: 'type', prompt: 'Type "thank you" in romaji', target: 'ధన్యవాదాలు', answer: 'dhanyavaadaalu', accepted: ['dhanyavaadaalu', 'dhanyavadalu', 'dhanyavaadalu', 'ధన్యవాదాలు'], audio: 'ధన్యవాదాలు' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'te-u2', number: 2, title: 'Numbers & everyday phrases', color: '#CE82FF', dark: '#A24EE0',
+            guide: {
+              tip: 'Telugu numbers 1–5 are rhythmic and easy to remember: ఒకటి (okati = 1), రెండు (rendu = 2), మూడు (moodu = 3), నాలుగు (naalugu = 4), అయిదు (ayidu = 5).',
+              phrases: [
+                { target: 'నాకు తెలుగు ఇష్టం (naaku telugu ishtam)', pron: 'NAA-koo teh-loo-goo ISH-tuhm', en: 'I like Telugu' },
+                { target: 'రెండు టీలు (rendu teelu)', pron: 'REHN-doo TEE-loo', en: 'Two teas' },
+                { target: 'ఇక్కడ రండి (ikkada randi)', pron: 'ik-KUH-duh RUHN-dee', en: 'Please come here' }
+              ]
+            },
+            nodes: [
+              {
+                id: 'te-5', type: 'lesson', title: 'Numbers 1–5', icon: 'star', xp: 20,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Match Telugu numbers', pairs: [['ఒకటి', '1'], ['రెండు', '2'], ['మూడు', '3'], ['నాలుగు', '4'], ['అయిదు', '5']] },
+                  { kind: 'mcq', prompt: 'What is మూడు?', target: 'మూడు (moodu)', audio: 'మూడు', options: ['Three', 'One', 'Four', 'Five'], answer: 'Three' },
+                  { kind: 'listen', prompt: 'Tap what you hear', audio: 'రెండు టీలు', hint: 'rendu teelu', answer: ['Two', 'teas'], bank: ['Two', 'teas', 'Three', 'waters', 'One'] }
+                ]
+              },
+              {
+                id: 'te-6', type: 'trophy', title: 'Unit 2 Mastery', icon: 'trophy', xp: 35,
+                exercises: [
+                  { kind: 'pairs', prompt: 'Everyday Telugu match', pairs: [['పుస్తకం', 'book'], ['పాఠశాల', 'school'], ['దారి', 'way / road'], ['ఇక్కడ', 'here']] },
+                  { kind: 'wordbank', prompt: 'Translate into English', target: 'నాకు తెలుగు ఇష్టం', audio: 'నాకు తెలుగు ఇష్టం', answer: ['I', 'like', 'Telugu'], bank: ['I', 'like', 'Telugu', 'love', 'tea', 'home'] },
+                  { kind: 'type', prompt: 'Type "one" in Telugu (romaji)', target: 'ఒకటి', answer: 'okati', accepted: ['okati', 'oka', 'ఒకటి'], audio: 'ఒకటి' }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    };
+
+    const LEAGUE_RIVALS = [
+      { name: 'Sofia M.', avatar: '🦊', xp: 185, flag: '🇪🇸' },
+      { name: 'Aarav K.', avatar: '🐼', xp: 140, flag: '🇮🇳' },
+      { name: 'Kenji T.', avatar: '🐸', xp: 115, flag: '🇯🇵' },
+      { name: 'Chloe R.', avatar: '🦄', xp: 92, flag: '🇫🇷' },
+      { name: 'Lucas B.', avatar: '🦁', xp: 75, flag: '🇧🇷' },
+      { name: 'Maya P.', avatar: '🐰', xp: 58, flag: '🇩🇪' },
+      { name: 'Daniel W.', avatar: '🐨', xp: 40, flag: '🇮🇹' },
+      { name: 'Hannah L.', avatar: '🐱', xp: 24, flag: '🇪🇸' },
+      { name: 'Omar S.', avatar: '🐻', xp: 12, flag: '🇫🇷' }
+    ];
+
+    const SHOP_OUTFITS = [
+      { id: 'classic', name: 'Classic Owl', price: 0, desc: 'Fresh green feathers, timeless style.' },
+      { id: 'sunglasses', name: 'Cool Shades', price: 80, desc: 'Study in effortless style.' },
+      { id: 'scarf', name: 'Cozy Scarf', price: 120, desc: 'Warm crimson knit for long streaks.' },
+      { id: 'crown', name: 'Golden Crown', price: 200, desc: 'Rule the Sapphire League!' },
+      { id: 'wizard', name: 'Polyglot Hat', price: 250, desc: 'Channel true language wizardry.' }
+    ];
+
+    const PRAISE_WORDS = ['Amazing!', 'Nicely done!', 'Spot on!', 'Awesome!', 'Great job!', 'Brilliant!', 'You got it!'];
+
+    // =========================================================================
+    // PROFILE AVATARS, DAILY GOALS & MULTI-PROFILE STATE PERSISTENCE
+    // =========================================================================
+    const PROFILES_KEY = 'lingo_clone_profiles_v1';
+    const STORAGE_KEY = 'lingo_clone_v1'; // legacy single-profile fallback/migration
+
+    const AVATAR_EMOJIS = ['🦉', '🦊', '🐼', '🐯', '🦚', '🚀', '🎧', '🌸', '🦋', '🦁', '🐙', '🎨'];
+    const AVATAR_COLORS = [
+      { id: 'green', hex: '#58CC02', soft: 'rgba(88, 204, 2, 0.16)', name: 'Green' },
+      { id: 'blue', hex: '#1CB0F6', soft: 'rgba(28, 176, 246, 0.16)', name: 'Blue' },
+      { id: 'purple', hex: '#CE82FF', soft: 'rgba(206, 130, 255, 0.18)', name: 'Purple' },
+      { id: 'orange', hex: '#FF9600', soft: 'rgba(255, 150, 0, 0.16)', name: 'Orange' },
+      { id: 'teal', hex: '#00CD9C', soft: 'rgba(0, 205, 156, 0.16)', name: 'Teal' },
+      { id: 'red', hex: '#FF4B4B', soft: 'rgba(255, 75, 75, 0.15)', name: 'Coral' }
+    ];
+    const DAILY_GOALS = [
+      { xp: 10, label: 'Casual', desc: '5 min / day' },
+      { xp: 20, label: 'Regular', desc: '10 min / day' },
+      { xp: 30, label: 'Serious', desc: '15 min / day' },
+      { xp: 50, label: 'Intense', desc: '20 min / day' }
+    ];
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function getJoinLabel() {
+      try {
+        return new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      } catch (e) {
+        return 'Dec 2026';
+      }
+    }
+
+    function getAvatarColorObj(id) {
+      return AVATAR_COLORS.find(c => c.id === id) || AVATAR_COLORS[0];
+    }
+
+    function renderAvatar(profile, sizeClass = 'w-10 h-10', textClass = 'text-xl') {
+      const col = getAvatarColorObj(profile?.avatarColor || 'green');
+      const isEmoji = profile?.avatarType === 'emoji' && profile?.avatarEmoji;
+      return `
+        <div class="${sizeClass} rounded-full flex items-center justify-center shrink-0 border-2 overflow-hidden" style="background:${col.soft}; border-color:${col.hex};">
+          ${isEmoji
+            ? `<span class="${textClass} leading-none select-none">${escapeHtml(profile.avatarEmoji)}</span>`
+            : `<div class="w-[84%] h-[84%]">${renderOwl('happy', profile?.equippedOutfit || 'classic')}</div>`}
+        </div>`;
+    }
+
+    function createDefaultState(overrides = {}) {
+      const id = overrides.id || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      return {
+        id,
+        userName: 'Language Learner',
+        handle: '@learner',
+        bio: 'Learning one lesson a day.',
+        avatarType: 'owl',
+        avatarEmoji: '🦊',
+        avatarColor: 'green',
+        joinedDate: getJoinLabel(),
+        profileCreated: false,
+        hideProfileBanner: false,
+        dailyGoal: 20,
+        dailyXp: 0,
+        dailyDate: getTodayStr(),
+        currentCourse: 'es',
+        xp: 0,
+        weeklyXp: 0,
+        gems: 150,
+        hearts: 5,
+        maxHearts: 5,
+        streak: 1,
+        streakHistory: [false, false, false, false, false, false, false],
+        lastPracticeDate: null,
+        streakFreezes: 1,
+        doubleXpUntil: 0,
+        completedNodes: {}, // { 'es-1': 1 }
+        mistakes: [],
+        ownedOutfits: ['classic'],
+        equippedOutfit: 'classic',
+        muted: false,
+        voiceEnabled: true,
+        totalLessonsCompleted: 0,
+        perfectLessons: 0,
+        questDate: getTodayStr(),
+        quests: [
+          { id: 'q_xp', title: 'Earn 30 XP', target: 30, progress: 0, reward: 20, claimed: false },
+          { id: 'q_lessons', title: 'Complete 2 lessons', target: 2, progress: 0, reward: 30, claimed: false },
+          { id: 'q_combo', title: 'Get 5 correct in a row', target: 5, progress: 0, reward: 25, claimed: false }
+        ],
+        activeTab: 'learn',
+        ...overrides
+      };
+    }
+
+    function normalizeProfile(raw) {
+      const merged = createDefaultState({ ...raw, id: raw?.id || 'default' });
+      const today = getTodayStr();
+      if (merged.questDate !== today) {
+        merged.questDate = today;
+        merged.quests = createDefaultState().quests;
+      }
+      if (merged.dailyDate !== today) {
+        merged.dailyDate = today;
+        merged.dailyXp = 0;
+      }
+      if (!merged.handle) merged.handle = '@' + (merged.userName || 'learner').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || '@learner';
+      if (merged.userName === 'You') merged.userName = 'Language Learner';
+      return merged;
+    }
+
+    let profileStore = loadStore();
+    let state = profileStore.profiles[profileStore.activeProfileId];
+
+    function loadStore() {
+      try {
+        const rawStore = localStorage.getItem(PROFILES_KEY);
+        if (rawStore) {
+          const parsed = JSON.parse(rawStore);
+          if (parsed && parsed.profiles && Object.keys(parsed.profiles).length > 0) {
+            const profiles = {};
+            for (const [pid, pdata] of Object.entries(parsed.profiles)) {
+              profiles[pid] = normalizeProfile({ ...pdata, id: pid });
+            }
+            const activeProfileId = profiles[parsed.activeProfileId] ? parsed.activeProfileId : Object.keys(profiles)[0];
+            return { activeProfileId, profiles };
+          }
+        }
+        // Migrate legacy v1 save if present
+        const legacyRaw = localStorage.getItem(STORAGE_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          const migrated = normalizeProfile({ ...legacy, id: 'default', xp: legacy.xp ?? 45, weeklyXp: legacy.weeklyXp ?? 45, streak: legacy.streak ?? 3 });
+          const store = { activeProfileId: 'default', profiles: { default: migrated } };
+          localStorage.setItem(PROFILES_KEY, JSON.stringify(store));
+          return store;
+        }
+      } catch (e) {}
+      const starter = createDefaultState({
+        id: 'default',
+        xp: 45,
+        weeklyXp: 45,
+        streak: 3,
+        streakHistory: [false, false, false, false, true, true, true],
+        totalLessonsCompleted: 2,
+        perfectLessons: 1,
+        dailyXp: 10
+      });
+      return { activeProfileId: 'default', profiles: { default: starter } };
+    }
+
+    function saveState() {
+      if (!profileStore || !state) return;
+      profileStore.profiles[state.id] = state;
+      profileStore.activeProfileId = state.id;
+      try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profileStore)); } catch (e) {}
+    }
+
+    function switchProfile(profileId) {
+      if (!profileStore.profiles[profileId]) return;
+      saveState();
+      profileStore.activeProfileId = profileId;
+      state = profileStore.profiles[profileId];
+      try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profileStore)); } catch (e) {}
+      SFX.tap();
+      closeModal();
+      renderAll();
+      showToast(`Welcome back, ${state.userName}!`, 'green');
+    }
+
+    function getCourse() { return COURSES[state.currentCourse] || COURSES.es; }
+
+    function isNodeCompleted(nodeId) { return !!state.completedNodes[nodeId]; }
+
+    function isNodeUnlocked(course, unitIdx, nodeIdx) {
+      if (unitIdx === 0 && nodeIdx === 0) return true;
+      // find immediately previous node in flattened list
+      const flat = [];
+      course.units.forEach((u, ui) => u.nodes.forEach((n, ni) => flat.push({ ui, ni, id: n.id })));
+      const curPos = flat.findIndex(x => x.ui === unitIdx && x.ni === nodeIdx);
+      if (curPos <= 0) return true;
+      return isNodeCompleted(flat[curPos - 1].id);
+    }
+
+    function isDoubleXpActive() { return Date.now() < state.doubleXpUntil; }
+
+    function formatRemaining(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${m}:${String(sec).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // TOASTS & CONFETTI
+    // =========================================================================
+    function showToast(msg, tone = 'info') {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      const bg = tone === 'green' ? 'var(--duo-green)' : tone === 'red' ? 'var(--duo-red)' : tone === 'gold' ? 'var(--duo-gold)' : 'var(--duo-blue)';
+      const fg = tone === 'gold' ? '#4a3500' : '#fff';
+      el.className = 'anim-pop pointer-events-auto px-4 py-2.5 rounded-2xl font-extrabold text-sm shadow-lg flex items-center gap-2';
+      el.style.background = bg;
+      el.style.color = fg;
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function fireConfetti() {
+      const colors = ['#58CC02', '#1CB0F6', '#FFC800', '#FF4B4B', '#CE82FF', '#FF9600'];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        piece.style.animationDuration = `${1.8 + Math.random() * 1.1}s`;
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3200);
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER SHELL
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'learn', label: 'Learn', short: 'Learn', icon: ICONS.home },
+      { id: 'practice', label: 'Practice', short: 'Review', icon: ICONS.dumbbell },
+      { id: 'leaderboard', label: 'Leagues', short: 'Ranks', icon: ICONS.leaderboard },
+      { id: 'quests', label: 'Quests', short: 'Quests', icon: ICONS.quests },
+      { id: 'shop', label: 'Shop', short: 'Shop', icon: ICONS.shop },
+      { id: 'profile', label: 'Profile', short: 'You', icon: ICONS.profile }
+    ];
+
+    function setTab(tabId) {
+      SFX.tap();
+      state.activeTab = tabId;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleSound() {
+      state.muted = !state.muted;
+      saveState();
+      if (!state.muted) SFX.tap();
+      renderChrome();
+      if (lessonState) renderLessonBar();
+    }
+
+    function renderChrome() {
+      document.getElementById('brand-owl').innerHTML = renderOwl('happy', state.equippedOutfit);
+
+      // Desktop nav
+      document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => `
+        <button class="nav-item ${state.activeTab === item.id ? 'active' : ''}" onclick="setTab('${item.id}')">
+          <span class="shrink-0">${item.icon}</span>
+          <span>${item.label}</span>
+          ${item.id === 'practice' && state.mistakes.length > 0
+            ? `<span class="ml-auto px-2 py-0.5 rounded-full text-xs font-black text-white" style="background:var(--duo-red)">${state.mistakes.length}</span>`
+            : item.id === 'quests' && state.quests.some(q => q.progress >= q.target && !q.claimed)
+            ? `<span class="ml-auto w-2.5 h-2.5 rounded-full" style="background:var(--duo-gold)"></span>`
+            : ''}
+        </button>
+      `).join('');
+
+      // Mobile nav
+      document.getElementById('mobile-nav').innerHTML = NAV_ITEMS.map(item => `
+        <button onclick="setTab('${item.id}')" class="relative flex flex-col items-center justify-center p-1.5 rounded-xl cursor-pointer transition ${state.activeTab === item.id ? 'bg-[var(--duo-blue-soft)]' : ''}">
+          ${item.icon}
+          <span class="text-[12px] font-extrabold mt-0.5 ${state.activeTab === item.id ? 'text-[var(--duo-blue-dark)]' : 'text-[var(--muted-foreground)]'}">${item.short}</span>
+        </button>
+      `).join('');
+
+      // Sound buttons
+      const sIcon = state.muted ? ICONS.soundOff : ICONS.soundOn;
+      document.getElementById('sound-icon-desktop').innerHTML = sIcon;
+      document.getElementById('sound-label-desktop').textContent = state.muted ? 'Muted' : 'Sound On';
+      document.getElementById('sound-icon-mobile').innerHTML = sIcon;
+
+      // Mobile top bar
+      const course = getCourse();
+      document.getElementById('mobile-flag').textContent = course.flag;
+      document.getElementById('mobile-stats').innerHTML = `
+        <span class="flex items-center gap-1" style="color:var(--duo-orange-dark)">${ICONS.flame}${state.streak}</span>
+        <span class="flex items-center gap-1" style="color:var(--duo-blue-dark)">${ICONS.gem}${state.gems}</span>
+        <span class="flex items-center gap-1" style="color:var(--duo-red)">${ICONS.heart}${state.hearts}</span>
+      `;
+
+      // Desktop sidebar mini-profile card
+      const sp = document.getElementById('sidebar-profile-card');
+      if (sp) {
+        const countProfiles = Object.keys(profileStore.profiles).length;
+        sp.innerHTML = `
+          <button onclick="${state.profileCreated ? 'openSwitchProfileModal()' : "openProfileModal('create')"}" class="w-full p-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--duo-blue)] flex items-center gap-2.5 text-left cursor-pointer transition">
+            ${renderAvatar(state, 'w-9 h-9', 'text-base')}
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black truncate">${escapeHtml(state.userName)}</div>
+              <div class="text-[12px] font-bold text-[var(--muted-foreground)] truncate">${state.profileCreated ? `${escapeHtml(state.handle)}${countProfiles > 1 ? ` · ${countProfiles} profiles` : ''}` : 'Create profile'}</div>
+            </div>
+          </button>`;
+      }
+
+      // Right rail (desktop)
+      renderRightRail();
+    }
+
+    function renderRightRail() {
+      const course = getCourse();
+      const rank = getLeaderboardStandings().findIndex(r => r.isMe) + 1;
+      const doubleLeft = isDoubleXpActive() ? formatRemaining(state.doubleXpUntil - Date.now()) : null;
+      const goalTarget = state.dailyGoal || 20;
+      const goalPct = Math.min(100, Math.round(((state.dailyXp || 0) / goalTarget) * 100));
+      const goalMet = (state.dailyXp || 0) >= goalTarget;
+
+      document.getElementById('right-rail').innerHTML = `
+        <!-- Top Status Bar -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <button onclick="openCoursePicker()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-[var(--card)] border border-transparent hover:border-[var(--border)] cursor-pointer transition font-extrabold text-sm">
+            <span class="text-xl leading-none">${course.flag}</span>
+            <span>${course.name}</span>
+          </button>
+          <button onclick="openStreakModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-xl hover:bg-[var(--card)] cursor-pointer font-black text-sm tabular-nums" style="color:var(--duo-orange-dark)" title="Daily Streak">
+            ${ICONS.flame}<span>${state.streak}</span>
+          </button>
+          <button onclick="setTab('shop')" class="flex items-center gap-1 px-2 py-1.5 rounded-xl hover:bg-[var(--card)] cursor-pointer font-black text-sm tabular-nums" style="color:var(--duo-blue-dark)" title="Gems">
+            ${ICONS.gem}<span>${state.gems}</span>
+          </button>
+          <button onclick="setTab('shop')" class="flex items-center gap-1 px-2 py-1.5 rounded-xl hover:bg-[var(--card)] cursor-pointer font-black text-sm tabular-nums" style="color:var(--duo-red)" title="Hearts">
+            ${ICONS.heart}<span>${state.hearts}</span>
+          </button>
+        </div>
+
+        ${doubleLeft ? `
+        <div class="rounded-2xl border-2 px-4 py-3 flex items-center justify-between" style="background:var(--duo-purple-soft); border-color:var(--duo-purple);">
+          <div class="flex items-center gap-2 font-black text-sm" style="color:var(--duo-purple-dark)">
+            ${ICONS.xpBolt}<span>2× XP Boost Active</span>
+          </div>
+          <span class="font-mono font-black text-xs tabular-nums" style="color:var(--duo-purple-dark)">${doubleLeft}</span>
+        </div>` : ''}
+
+        <!-- Daily Goal Card -->
+        <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base">Daily Goal</h3>
+            <button onclick="setTab('profile')" class="text-xs font-extrabold uppercase tracking-wider cursor-pointer hover:underline" style="color:var(--duo-blue)">Edit</button>
+          </div>
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span style="color:${goalMet ? 'var(--duo-green-dark)' : 'var(--muted-foreground)'}">${goalMet ? 'Goal reached today!' : 'XP earned today'}</span>
+            <span class="tabular-nums">${state.dailyXp || 0} / ${goalTarget} XP</span>
+          </div>
+          <div class="progress-track" style="height:12px">
+            <div class="progress-fill" style="width:${goalPct}%; background:${goalMet ? 'var(--duo-green)' : 'var(--duo-gold)'}"></div>
+          </div>
+        </div>
+
+        <!-- League Card -->
+        <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base">Sapphire League</h3>
+            <button onclick="setTab('leaderboard')" class="text-xs font-extrabold uppercase tracking-wider cursor-pointer hover:underline" style="color:var(--duo-blue)">View</button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-blue-soft)">${ICONS.shield}</div>
+            <div>
+              <div class="font-extrabold text-sm">You’re ranked #${rank}</div>
+              <div class="text-xs text-[var(--muted-foreground)] font-semibold">${state.weeklyXp} XP earned this week</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Quests Card -->
+        <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base">Daily Quests</h3>
+            <button onclick="setTab('quests')" class="text-xs font-extrabold uppercase tracking-wider cursor-pointer hover:underline" style="color:var(--duo-blue)">View All</button>
+          </div>
+          ${state.quests.map(q => {
+            const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+            const done = q.progress >= q.target;
+            return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <span>${q.title}</span>
+                <span class="tabular-nums text-[var(--muted-foreground)]">${Math.min(q.progress, q.target)} / ${q.target}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="progress-track flex-1" style="height:12px">
+                  <div class="progress-fill" style="width:${pct}%; background:${done ? 'var(--duo-gold)' : 'var(--duo-orange)'}"></div>
+                </div>
+                ${done && !q.claimed
+                  ? `<button onclick="claimQuest('${q.id}')" class="px-2 py-0.5 rounded-lg text-xs font-black cursor-pointer" style="background:var(--duo-gold);color:#4a3500">Claim</button>`
+                  : `<span class="text-xs">${q.claimed ? '✅' : '🎁'}</span>`}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <!-- Quick Practice Card -->
+        <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-14 h-14 shrink-0 anim-float">${renderOwl('wink', state.equippedOutfit)}</div>
+          <div class="space-y-1 min-w-0">
+            <div class="font-black text-sm">Keep it going!</div>
+            <div class="text-xs text-[var(--muted-foreground)] font-semibold leading-snug">
+              ${state.mistakes.length > 0 ? `Review ${state.mistakes.length} saved mistake${state.mistakes.length>1?'s':''} to lock them in.` : 'Practice anytime to earn bonus XP and hearts.'}
+            </div>
+            <button onclick="startPracticeSession()" class="text-xs font-black uppercase tracking-wider cursor-pointer hover:underline pt-0.5" style="color:var(--duo-green)">Start Practice →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderChrome();
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'learn') renderLearnView(main);
+      else if (state.activeTab === 'practice') renderPracticeView(main);
+      else if (state.activeTab === 'leaderboard') renderLeaderboardView(main);
+      else if (state.activeTab === 'quests') renderQuestsView(main);
+      else if (state.activeTab === 'shop') renderShopView(main);
+      else if (state.activeTab === 'profile') renderProfileView(main);
+    }
+
+    // =========================================================================
+    // VIEW 1: LEARN PATH (S-CURVE)
+    // =========================================================================
+    function renderLearnView(el) {
+      const course = getCourse();
+      // Find first uncompleted unlocked node for START badge
+      let activeNodeId = null;
+      outer: for (let ui = 0; ui < course.units.length; ui++) {
+        for (let ni = 0; ni < course.units[ui].nodes.length; ni++) {
+          const n = course.units[ui].nodes[ni];
+          if (!isNodeCompleted(n.id) && isNodeUnlocked(course, ui, ni)) {
+            activeNodeId = n.id;
+            break outer;
+          }
+        }
+      }
+
+      const offsets = [0, -56, -86, -48, 0, 56, 86, 48];
+      let html = `
+        <div class="space-y-8 pb-8">
+          <!-- Compact Course Banner on mobile / subtitle -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${course.flag}</span>
+              <div>
+                <h1 class="text-xl font-black leading-tight">${course.name} Course</h1>
+                <p class="text-xs font-bold text-[var(--muted-foreground)]">${course.native} · ${countCourseDone(course)} of ${countCourseTotal(course)} milestones completed</p>
+              </div>
+            </div>
+            <button onclick="openCoursePicker()" class="btn-3d btn-outline px-3 py-1.5 text-xs">Switch Language</button>
+          </div>
+          ${!state.profileCreated && !state.hideProfileBanner ? `
+          <div class="rounded-2xl border-2 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:var(--duo-blue-soft); border-color:var(--duo-blue);">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 shrink-0">${renderOwl('wink', state.equippedOutfit)}</div>
+              <div class="min-w-0">
+                <div class="font-black text-sm">Personalize your learner profile!</div>
+                <div class="text-xs font-semibold text-[var(--muted-foreground)]">Pick your name, avatar, daily XP goal & save multiple profiles locally.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="state.hideProfileBanner=true;saveState();renderAll();" class="btn-3d btn-outline px-3 py-2 text-xs">Later</button>
+              <button onclick="openProfileModal('create')" class="btn-3d btn-blue px-3.5 py-2 text-xs">Create Profile</button>
+            </div>
+          </div>` : ''}
+      `;
+
+      course.units.forEach((unit, ui) => {
+        const doneCount = unit.nodes.filter(n => isNodeCompleted(n.id)).length;
+        html += `
+          <section class="space-y-7">
+            <!-- Unit Header Banner -->
+            <div class="rounded-2xl p-4 sm:p-5 text-white flex items-center justify-between gap-4 shadow-sm" style="background:${unit.color}; box-shadow: 0 4px 0 ${unit.dark};">
+              <div class="min-w-0">
+                <div class="text-xs font-black uppercase tracking-widest opacity-90">Section 1, Unit ${unit.number}</div>
+                <h2 class="text-lg sm:text-xl font-black mt-0.5 leading-snug">${unit.title}</h2>
+                <div class="text-xs font-bold opacity-90 mt-1">${doneCount} / ${unit.nodes.length} completed</div>
+              </div>
+              <button onclick="openGuidebook('${unit.id}')" class="btn-3d shrink-0 px-3.5 py-2.5 text-xs text-white" style="background:rgba(0,0,0,0.16); border-color:rgba(255,255,255,0.45); box-shadow: 0 3px 0 rgba(0,0,0,0.18);">
+                ${ICONS.book}<span class="hidden sm:inline">Guidebook</span>
+              </button>
+            </div>
+
+            <!-- Winding Stepping Stones -->
+            <div class="relative flex flex-col items-center gap-7 py-3">
+        `;
+
+        unit.nodes.forEach((node, ni) => {
+          const offset = offsets[ni % offsets.length];
+          const done = isNodeCompleted(node.id);
+          const unlocked = isNodeUnlocked(course, ui, ni);
+          const isActive = node.id === activeNodeId;
+
+          let bg = done ? 'var(--duo-gold)' : unlocked ? unit.color : 'var(--duo-gray-node)';
+          let shadow = done ? 'var(--duo-gold-dark)' : unlocked ? unit.dark : 'var(--duo-gray-node-dark)';
+          let fg = done ? '#5c4100' : unlocked ? '#ffffff' : 'rgba(255,255,255,0.75)';
+
+          let innerIcon = node.type === 'chest'
+            ? ICONS.chest
+            : node.type === 'trophy'
+            ? ICONS.trophy
+            : done
+            ? ICONS.check
+            : !unlocked
+            ? ICONS.lock
+            : node.icon === 'book'
+            ? ICONS.book
+            : ICONS.star;
+
+          // Mascot perched beside middle node
+          const showOwlBeside = ni === 2 && ui % 2 === 0;
+          const owlSide = offset < 0 ? 'right: -120px;' : 'left: -120px;';
+
+          html += `
+            <div class="relative flex flex-col items-center" style="transform: translateX(${offset}px);">
+              ${isActive ? `<div class="path-node-badge" style="color:${unit.dark}">${node.type === 'chest' ? 'OPEN' : 'START'}</div>` : ''}
+              <div class="relative">
+                ${isActive ? `<div class="path-node-ring" style="border-top-color:${unit.color}; border-right-color:${unit.color}"></div>` : ''}
+                <button
+                  class="path-node"
+                  style="background:${bg}; color:${fg}; box-shadow: 0 7px 0 ${shadow};"
+                  onclick="handleNodeClick('${unit.id}', '${node.id}', ${unlocked})"
+                  aria-label="${node.title}"
+                >
+                  ${innerIcon}
+                </button>
+              </div>
+              <span class="mt-3 text-xs font-extrabold text-[var(--muted-foreground)] whitespace-nowrap">${node.title}</span>
+              ${showOwlBeside ? `
+                <div class="hidden sm:block absolute top-0 w-24 h-24 anim-float pointer-events-none" style="${owlSide}">
+                  ${renderOwl(done ? 'cheer' : 'happy', state.equippedOutfit)}
+                </div>` : ''}
+            </div>
+          `;
+        });
+
+        html += `</div></section>`;
+      });
+
+      html += `</div>`;
+      el.innerHTML = html;
+    }
+
+    function countCourseDone(course) {
+      let c = 0;
+      course.units.forEach(u => u.nodes.forEach(n => { if (isNodeCompleted(n.id)) c++; }));
+      return c;
+    }
+    function countCourseTotal(course) {
+      let c = 0;
+      course.units.forEach(u => c += u.nodes.length);
+      return c;
+    }
+
+    function handleNodeClick(unitId, nodeId, unlocked) {
+      if (!unlocked) {
+        SFX.wrong();
+        showToast('Complete the previous lesson first!', 'info');
+        return;
+      }
+      const course = getCourse();
+      const unit = course.units.find(u => u.id === unitId);
+      const node = unit?.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+
+      if (node.type === 'chest') {
+        if (isNodeCompleted(node.id)) {
+          SFX.tap();
+          showToast('You already claimed this treasure chest!', 'info');
+          return;
+        }
+        SFX.chest();
+        fireConfetti();
+        state.completedNodes[node.id] = 1;
+        state.gems += node.gems;
+        saveState();
+        openChestModal(node.title, node.gems);
+        renderAll();
+        return;
+      }
+
+      if (state.hearts <= 0) {
+        openOutOfHeartsModal();
+        return;
+      }
+      startLesson(node, unit.color, course.locale);
+    }
+
+    // =========================================================================
+    // VIEW 2: PRACTICE HUB
+    // =========================================================================
+    function renderPracticeView(el) {
+      const course = getCourse();
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h1 class="text-2xl font-black">Practice Hub</h1>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)] mt-1">Sharpen your ${course.name} skills, refill hearts, and crush past mistakes.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-red)">Mistake Review</div>
+                  <h2 class="text-lg font-black mt-1">${state.mistakes.length > 0 ? `${state.mistakes.length} Mistakes Waiting` : 'All Caught Up!'}</h2>
+                  <p class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 leading-relaxed">
+                    Re-practice exercises you missed earlier. Complete to earn +15 XP and +1 Heart.
+                  </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-red-soft)">${ICONS.heart}</div>
+              </div>
+              <button onclick="startMistakesSession()" class="btn-3d ${state.mistakes.length > 0 ? 'btn-red' : 'btn-outline'} py-3 text-xs w-full">
+                ${state.mistakes.length > 0 ? 'Review Mistakes' : 'Do Mixed Review'}
+              </button>
+            </div>
+
+            <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-green)">Heart Refill</div>
+                  <h2 class="text-lg font-black mt-1">Quick Practice</h2>
+                  <p class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 leading-relaxed">
+                    Run a speedy 4-question ${course.name} drill to restore a heart for free.
+                  </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-green-soft)">${ICONS.dumbbell}</div>
+              </div>
+              <button onclick="startPracticeSession()" class="btn-3d btn-green py-3 text-xs w-full">Start Rapid Drill</button>
+            </div>
+          </div>
+
+          <!-- Phrasebook Flashcards Preview -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-black">Tap-to-Hear Phrasebook</h2>
+              <span class="text-xs font-extrabold text-[var(--muted-foreground)]">${course.flag} ${course.name}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${course.units.flatMap(u => u.guide.phrases).map(p => `
+                <button onclick="speakText('${escapeJs(p.target)}', '${course.locale}', 0.92, this)" class="duo-card p-3.5 text-left flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-black text-sm">${p.target}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] font-semibold mt-0.5">${p.en}</div>
+                    <div class="text-xs font-bold mt-1" style="color:var(--duo-blue)">${p.pron}</div>
+                  </div>
+                  <span class="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white" style="background:var(--duo-blue)">${ICONS.speaker}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 3: LEADERBOARDS
+    // =========================================================================
+    function getLeaderboardStandings() {
+      const list = LEAGUE_RIVALS.map(r => ({ ...r, isMe: false }));
+      list.push({ name: `${state.userName} (You)`, handle: state.handle, avatar: '🦉', xp: state.weeklyXp, flag: getCourse().flag, isMe: true });
+      list.sort((a, b) => b.xp - a.xp);
+      return list;
+    }
+
+    function renderLeaderboardView(el) {
+      const standings = getLeaderboardStandings();
+      const myRank = standings.findIndex(r => r.isMe) + 1;
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-6 text-center space-y-2">
+            <div class="flex justify-center gap-2 items-center">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center" style="background:var(--duo-blue-soft)">${ICONS.shield}</div>
+              <div class="w-14 h-14">${renderOwl('cheer', state.equippedOutfit)}</div>
+            </div>
+            <h1 class="text-2xl font-black">Sapphire League</h1>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">Top 3 advance to the Ruby League! You’re currently <strong style="color:var(--duo-green)">#${myRank}</strong>.</p>
+          </div>
+
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl overflow-hidden divide-y divide-[var(--border)]">
+            ${standings.map((r, idx) => {
+              const rank = idx + 1;
+              const badgeColor = rank === 1 ? '#FFC800' : rank === 2 ? '#CBD5E1' : rank === 3 ? '#F59E0B' : null;
+              return `
+                <div class="flex items-center gap-3 px-4 py-3.5 ${r.isMe ? 'bg-[var(--duo-blue-soft)]' : ''}">
+                  <div class="w-7 text-center font-black text-sm tabular-nums" style="${badgeColor ? `color:${rank===2?'var(--foreground)':badgeColor}` : 'color:var(--muted-foreground)'}">
+                    ${rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : rank}
+                  </div>
+                  ${r.isMe
+                    ? renderAvatar(state, 'w-10 h-10', 'text-lg')
+                    : `<div class="w-10 h-10 rounded-full flex items-center justify-center text-lg font-black border-2 border-[var(--border)] bg-[var(--background)] shrink-0">${r.avatar}</div>`}
+                  <div class="min-w-0 flex-1">
+                    <div class="font-extrabold text-sm flex items-center gap-1.5">
+                      <span class="truncate">${escapeHtml(r.name)}</span>
+                      <span>${r.flag}</span>
+                    </div>
+                    ${r.isMe && r.handle ? `<div class="text-xs font-bold text-[var(--muted-foreground)]">${escapeHtml(r.handle)}</div>` : ''}
+                  </div>
+                  <div class="font-black text-sm tabular-nums text-[var(--muted-foreground)]">${r.xp} XP</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 4: QUESTS
+    // =========================================================================
+    function renderQuestsView(el) {
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div class="rounded-2xl p-5 text-white flex items-center justify-between gap-4" style="background:var(--duo-purple); box-shadow: 0 4px 0 var(--duo-purple-dark);">
+            <div>
+              <div class="text-xs font-black uppercase tracking-widest opacity-90">Daily Quests</div>
+              <h1 class="text-2xl font-black mt-0.5">Earn bonus gems every day!</h1>
+              <p class="text-xs font-bold opacity-90 mt-1">Complete quests to keep your gem stash stocked.</p>
+            </div>
+            <div class="w-16 h-16 shrink-0">${renderOwl('wink', state.equippedOutfit)}</div>
+          </div>
+
+          <div class="space-y-3">
+            ${state.quests.map(q => {
+              const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+              const ready = q.progress >= q.target && !q.claimed;
+              return `
+                <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <div class="font-black text-base">${q.title}</div>
+                      <div class="text-xs font-bold text-[var(--muted-foreground)] flex items-center gap-1 mt-0.5">Reward: ${ICONS.gem} <span style="color:var(--duo-blue-dark)">+${q.reward} gems</span></div>
+                    </div>
+                    ${q.claimed
+                      ? `<span class="px-3 py-1.5 rounded-xl text-xs font-black" style="background:var(--duo-green-soft); color:var(--duo-green-dark)">Claimed ✓</span>`
+                      : ready
+                      ? `<button onclick="claimQuest('${q.id}')" class="btn-3d btn-gold px-4 py-2 text-xs">Claim</button>`
+                      : `<span class="font-black text-sm tabular-nums text-[var(--muted-foreground)]">${Math.min(q.progress, q.target)} / ${q.target}</span>`}
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${pct}%; background:${q.claimed || ready ? 'var(--duo-gold)' : 'var(--duo-orange)'}"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function claimQuest(qId) {
+      const q = state.quests.find(x => x.id === qId);
+      if (!q || q.claimed || q.progress < q.target) return;
+      q.claimed = true;
+      state.gems += q.reward;
+      SFX.chest();
+      fireConfetti();
+      saveState();
+      showToast(`Claimed +${q.reward} gems!`, 'gold');
+      renderAll();
+    }
+
+    // =========================================================================
+    // VIEW 5: SHOP
+    // =========================================================================
+    function renderShopView(el) {
+      const doubleLeft = isDoubleXpActive() ? formatRemaining(state.doubleXpUntil - Date.now()) : null;
+      el.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-black">Shop</h1>
+              <p class="text-sm font-semibold text-[var(--muted-foreground)]">Spend your hard-earned gems on boosts & outfits.</p>
+            </div>
+            <div class="flex items-center gap-1.5 px-4 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] font-black tabular-nums" style="color:var(--duo-blue-dark)">
+              ${ICONS.gem}<span>${state.gems}</span>
+            </div>
+          </div>
+
+          <section class="space-y-3">
+            <h2 class="text-lg font-black">Power-Ups</h2>
+            <div class="grid grid-cols-1 gap-3">
+              <!-- Heart Refill -->
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-red-soft)">${ICONS.heart}</div>
+                  <div>
+                    <div class="font-black text-base">Refill Hearts</div>
+                    <div class="text-xs font-semibold text-[var(--muted-foreground)]">Restore all ${state.maxHearts} hearts instantly. (${state.hearts}/${state.maxHearts})</div>
+                  </div>
+                </div>
+                <button onclick="buyHeartRefill()" ${state.hearts >= state.maxHearts ? 'disabled' : ''} class="btn-3d btn-outline px-4 py-2.5 text-xs shrink-0" style="${state.hearts >= state.maxHearts ? '' : 'color:var(--duo-blue-dark); border-color:var(--duo-blue)'}">
+                  ${state.hearts >= state.maxHearts ? 'Full' : `${ICONS.gem} 50`}
+                </button>
+              </div>
+
+              <!-- Streak Freeze -->
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-blue-soft)">${ICONS.freeze}</div>
+                  <div>
+                    <div class="font-black text-base">Streak Freeze <span class="text-xs font-extrabold ml-1 px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)]">${state.streakFreezes}/2 equipped</span></div>
+                    <div class="text-xs font-semibold text-[var(--muted-foreground)]">Keep your streak safe for one missed day.</div>
+                  </div>
+                </div>
+                <button onclick="buyStreakFreeze()" ${state.streakFreezes >= 2 ? 'disabled' : ''} class="btn-3d btn-outline px-4 py-2.5 text-xs shrink-0" style="${state.streakFreezes >= 2 ? '' : 'color:var(--duo-blue-dark); border-color:var(--duo-blue)'}">
+                  ${state.streakFreezes >= 2 ? 'Max' : `${ICONS.gem} 100`}
+                </button>
+              </div>
+
+              <!-- Double XP Boost -->
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style="background:var(--duo-purple-soft)">${ICONS.xpBolt}</div>
+                  <div>
+                    <div class="font-black text-base">Double XP Boost</div>
+                    <div class="text-xs font-semibold text-[var(--muted-foreground)]">${doubleLeft ? `Active! ${doubleLeft} remaining` : 'Earn 2× XP on every lesson for 15 minutes.'}</div>
+                  </div>
+                </div>
+                <button onclick="buyDoubleXp()" ${doubleLeft ? 'disabled' : ''} class="btn-3d btn-outline px-4 py-2.5 text-xs shrink-0" style="${doubleLeft ? '' : 'color:var(--duo-purple-dark); border-color:var(--duo-purple)'}">
+                  ${doubleLeft ? 'Active' : `${ICONS.gem} 75`}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="space-y-3">
+            <h2 class="text-lg font-black">Owl Outfits</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+              ${SHOP_OUTFITS.map(o => {
+                const owned = state.ownedOutfits.includes(o.id);
+                const equipped = state.equippedOutfit === o.id;
+                return `
+                  <div class="bg-[var(--card)] border-2 ${equipped ? 'border-[var(--duo-green)]' : 'border-[var(--border)]'} rounded-2xl p-4 flex items-center gap-3.5 h-full">
+                    <div class="w-16 h-16 shrink-0">${renderOwl(equipped ? 'cheer' : 'happy', o.id)}</div>
+                    <div class="flex-1 min-w-0 h-full flex flex-col justify-between gap-2.5">
+                      <div>
+                        <div class="font-black text-sm">${o.name}</div>
+                        <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${o.desc}</div>
+                      </div>
+                      ${equipped
+                        ? `<button disabled class="btn-3d btn-equipped px-3 py-1.5 text-xs w-full">Equipped ✓</button>`
+                        : owned
+                        ? `<button onclick="equipOutfit('${o.id}')" class="btn-3d btn-outline px-3 py-1.5 text-xs w-full">Equip</button>`
+                        : `<button onclick="buyOutfit('${o.id}')" class="btn-3d btn-outline px-3 py-1.5 text-xs w-full" style="color:var(--duo-blue-dark); border-color:var(--duo-blue)">${ICONS.gem} ${o.price}</button>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function buyHeartRefill() {
+      if (state.hearts >= state.maxHearts) return;
+      if (state.gems < 50) { SFX.wrong(); showToast('Not enough gems! Complete lessons to earn more.', 'red'); return; }
+      state.gems -= 50;
+      state.hearts = state.maxHearts;
+      SFX.buy();
+      saveState();
+      showToast('Hearts refilled to full!', 'green');
+      renderAll();
+    }
+
+    function buyStreakFreeze() {
+      if (state.streakFreezes >= 2) return;
+      if (state.gems < 100) { SFX.wrong(); showToast('Not enough gems!', 'red'); return; }
+      state.gems -= 100;
+      state.streakFreezes += 1;
+      SFX.buy();
+      saveState();
+      showToast('Streak Freeze equipped!', 'info');
+      renderAll();
+    }
+
+    function buyDoubleXp() {
+      if (isDoubleXpActive()) return;
+      if (state.gems < 75) { SFX.wrong(); showToast('Not enough gems!', 'red'); return; }
+      state.gems -= 75;
+      state.doubleXpUntil = Date.now() + 15 * 60 * 1000;
+      SFX.buy();
+      saveState();
+      showToast('2× XP Boost activated for 15 minutes!', 'info');
+      renderAll();
+    }
+
+    function buyOutfit(id) {
+      const o = SHOP_OUTFITS.find(x => x.id === id);
+      if (!o || state.ownedOutfits.includes(id)) return;
+      if (state.gems < o.price) { SFX.wrong(); showToast('Need more gems for this outfit!', 'red'); return; }
+      state.gems -= o.price;
+      state.ownedOutfits.push(id);
+      state.equippedOutfit = id;
+      SFX.chest();
+      fireConfetti();
+      saveState();
+      showToast(`Unlocked & equipped ${o.name}!`, 'green');
+      renderAll();
+    }
+
+    function equipOutfit(id) {
+      if (!state.ownedOutfits.includes(id)) return;
+      state.equippedOutfit = id;
+      SFX.tap();
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================================
+    // VIEW 6: PROFILE & SETTINGS
+    // =========================================================================
+    function renderProfileView(el) {
+      const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      const coursesSummary = Object.values(COURSES).map(c => ({
+        ...c, done: countCourseDone(c), total: countCourseTotal(c)
+      }));
+      const profileCount = Object.keys(profileStore.profiles).length;
+      const goalTarget = state.dailyGoal || 20;
+      const goalPct = Math.min(100, Math.round(((state.dailyXp || 0) / goalTarget) * 100));
+
+      el.innerHTML = `
+        <div class="space-y-6 pb-8">
+          <!-- Profile Hero -->
+          <div class="rounded-2xl p-5 bg-[var(--card)] border-2 border-[var(--border)] space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+              ${renderAvatar(state, 'w-20 h-20 sm:w-24 sm:h-24', 'text-4xl')}
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h1 class="text-2xl font-black truncate">${escapeHtml(state.userName)}</h1>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-extrabold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">${escapeHtml(state.handle || '@learner')}</span>
+                </div>
+                ${state.bio ? `<p class="text-sm font-semibold text-[var(--muted-foreground)]">${escapeHtml(state.bio)}</p>` : ''}
+                <p class="text-xs font-bold text-[var(--muted-foreground)]">Joined ${escapeHtml(state.joinedDate || 'Dec 2026')} · Learning ${getCourse().flag} ${getCourse().name} · Sapphire League</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1 border-t border-[var(--border)]">
+              <button onclick="openProfileModal('edit')" class="btn-3d btn-blue px-4 py-2 text-xs">✏️ Edit Profile</button>
+              <button onclick="openProfileModal('create')" class="btn-3d btn-green px-4 py-2 text-xs">+ New Profile</button>
+              ${profileCount > 1 ? `<button onclick="openSwitchProfileModal()" class="btn-3d btn-outline px-4 py-2 text-xs">Switch (${profileCount})</button>` : ''}
+            </div>
+          </div>
+
+          <!-- Daily Goal Selector -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-black">Daily Goal</h2>
+                <p class="text-xs font-semibold text-[var(--muted-foreground)]">${state.dailyXp || 0} / ${goalTarget} XP earned today</p>
+              </div>
+              <span class="text-xs font-black px-2.5 py-1 rounded-full" style="background:${goalPct>=100?'var(--duo-green-soft)':'var(--duo-gold-soft)'}; color:${goalPct>=100?'var(--duo-green-dark)':'var(--duo-gold-dark)'}">${goalPct}%</span>
+            </div>
+            <div class="progress-track" style="height:12px">
+              <div class="progress-fill" style="width:${goalPct}%; background:${goalPct>=100?'var(--duo-green)':'var(--duo-gold)'}"></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              ${DAILY_GOALS.map(g => `
+                <button onclick="setDailyGoal(${g.xp})" class="duo-card p-2.5 text-center ${state.dailyGoal === g.xp ? 'is-selected' : ''}">
+                  <div class="font-black text-sm">${g.label}</div>
+                  <div class="text-xs font-bold text-[var(--muted-foreground)]">${g.xp} XP</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- My Languages -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-3">
+            <h2 class="text-lg font-black">Languages (${coursesSummary.length})</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${coursesSummary.map(c => {
+                const active = c.id === state.currentCourse;
+                const pct = Math.round((c.done / Math.max(1, c.total)) * 100);
+                return `
+                  <button onclick="selectCourse('${c.id}')" class="duo-card p-3 flex items-center gap-3 text-left ${active ? 'is-selected' : ''}">
+                    <span class="text-2xl shrink-0">${c.flag}</span>
+                    <div class="flex-1 min-w-0 space-y-1">
+                      <div class="flex items-center justify-between text-xs font-black">
+                        <span class="truncate">${c.name} <span class="text-[var(--muted-foreground)] font-bold">(${c.native})</span></span>
+                        <span class="tabular-nums text-[var(--muted-foreground)] shrink-0 ml-1">${c.done}/${c.total}</span>
+                      </div>
+                      <div class="progress-track" style="height:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Stats Grid -->
+          <div>
+            <h2 class="text-lg font-black mb-3">Statistics</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center gap-3">
+                ${ICONS.flame}
+                <div><div class="text-xl font-black tabular-nums">${state.streak}</div><div class="text-xs font-bold text-[var(--muted-foreground)]">Day streak</div></div>
+              </div>
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center gap-3">
+                ${ICONS.xpBolt}
+                <div><div class="text-xl font-black tabular-nums">${state.xp}</div><div class="text-xs font-bold text-[var(--muted-foreground)]">Total XP</div></div>
+              </div>
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center gap-3">
+                ${ICONS.shield}
+                <div><div class="text-xl font-black tabular-nums">Sapphire</div><div class="text-xs font-bold text-[var(--muted-foreground)]">Current league</div></div>
+              </div>
+              <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-4 flex items-center gap-3">
+                ${ICONS.gem}
+                <div><div class="text-xl font-black tabular-nums">${state.gems}</div><div class="text-xs font-bold text-[var(--muted-foreground)]">Gems</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7-Day Streak Activity -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-3">
+            <h2 class="text-lg font-black">This Week</h2>
+            <div class="grid grid-cols-7 gap-2 text-center">
+              ${days.map((d, i) => `
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="w-9 h-9 rounded-full flex items-center justify-center font-black text-sm ${state.streakHistory[i] ? 'text-white' : 'bg-[var(--background)] border-2 border-[var(--border)] text-[var(--muted-foreground)]'}" style="${state.streakHistory[i] ? 'background:var(--duo-orange)' : ''}">
+                    ${state.streakHistory[i] ? '🔥' : d}
+                  </div>
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">${d}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Achievements -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-3">
+            <h2 class="text-lg font-black">Achievements</h2>
+            <div class="space-y-2.5">
+              ${[
+                { name: 'Wildfire', desc: 'Reach a 3-day streak', val: state.streak, goal: 3, emoji: '🔥' },
+                { name: 'Scholar', desc: 'Complete 5 lessons', val: state.totalLessonsCompleted, goal: 5, emoji: '🎓' },
+                { name: 'Sharpshooter', desc: 'Finish 2 perfect lessons', val: state.perfectLessons, goal: 2, emoji: '🎯' },
+                { name: 'Polyglot', desc: 'Complete lessons in 3 languages', val: coursesSummary.filter(c => c.done > 0).length, goal: 3, emoji: '🌍' }
+              ].map(a => `
+                <div class="flex items-center gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                  <div class="text-2xl">${a.emoji}</div>
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div class="flex justify-between text-xs font-black"><span>${a.name}</span><span class="tabular-nums text-[var(--muted-foreground)]">${Math.min(a.val, a.goal)}/${a.goal}</span></div>
+                    <div class="text-xs text-[var(--muted-foreground)] font-semibold">${a.desc}</div>
+                    <div class="progress-track" style="height:10px"><div class="progress-fill" style="width:${Math.min(100, a.val/a.goal*100)}%; background:var(--duo-gold)"></div></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Preferences & Backup -->
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 space-y-4">
+            <h2 class="text-lg font-black">Preferences & Data</h2>
+            <div class="divide-y divide-[var(--border)]">
+              <div class="flex items-center justify-between py-2.5 gap-3">
+                <div>
+                  <div class="font-extrabold text-sm">Sound Effects</div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-semibold">Chimes, button taps & celebration fanfare.</div>
+                </div>
+                <button onclick="toggleSound()" class="btn-3d ${state.muted ? 'btn-outline' : 'btn-green'} px-3.5 py-1.5 text-xs">${state.muted ? 'Off' : 'On'}</button>
+              </div>
+              <div class="flex items-center justify-between py-2.5 gap-3">
+                <div>
+                  <div class="font-extrabold text-sm">Voice Pronunciation</div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-semibold">Read target phrases aloud using speech synthesis.</div>
+                </div>
+                <button onclick="toggleVoice()" class="btn-3d ${state.voiceEnabled === false ? 'btn-outline' : 'btn-green'} px-3.5 py-1.5 text-xs">${state.voiceEnabled === false ? 'Off' : 'On'}</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportBackup()" class="btn-3d btn-outline px-3.5 py-2 text-xs">⬇ Export Backup</button>
+                <label class="btn-3d btn-outline px-3.5 py-2 text-xs cursor-pointer">
+                  ⬆ Import Backup
+                  <input type="file" accept="application/json" onchange="importBackup(event)" class="hidden" />
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="confirmResetProgress()" class="btn-3d btn-outline px-3.5 py-2 text-xs" style="color:var(--duo-red)">Reset Progress</button>
+                ${profileCount > 1 ? `<button onclick="confirmDeleteProfile()" class="btn-3d btn-red px-3.5 py-2 text-xs">Delete Profile</button>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setDailyGoal(xp) {
+      state.dailyGoal = xp;
+      SFX.tap();
+      saveState();
+      renderAll();
+      showToast(`Daily goal set to ${xp} XP!`, 'green');
+    }
+
+    function toggleVoice() {
+      state.voiceEnabled = state.voiceEnabled === false ? true : false;
+      SFX.tap();
+      saveState();
+      renderAll();
+    }
+
+    function exportBackup() {
+      try {
+        const blob = new Blob([JSON.stringify(profileStore, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lingo-backup-${getTodayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        SFX.buy();
+        showToast('Backup downloaded!', 'green');
+      } catch (e) {
+        showToast('Export failed on this browser.', 'red');
+      }
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !parsed.profiles || typeof parsed.profiles !== 'object') throw new Error('Invalid backup');
+          const cleaned = {};
+          for (const [id, p] of Object.entries(parsed.profiles)) cleaned[id] = normalizeProfile({ ...p, id });
+          const activeId = cleaned[parsed.activeProfileId] ? parsed.activeProfileId : Object.keys(cleaned)[0];
+          profileStore = { activeProfileId: activeId, profiles: cleaned };
+          state = profileStore.profiles[activeId];
+          saveState();
+          SFX.chest();
+          renderAll();
+          showToast('Backup restored successfully!', 'green');
+        } catch (err) {
+          SFX.wrong();
+          showToast('Could not read backup JSON file.', 'red');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // MODALS (Course Picker, Guidebook, Streak, Chest, Out of Hearts, Reset)
+    // =========================================================================
+    function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+    function openCoursePicker() {
+      SFX.tap();
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-black">Choose a language</h2>
+              <button onclick="closeModal()" class="text-xl font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2">✕</button>
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${Object.values(COURSES).map(c => {
+                const active = c.id === state.currentCourse;
+                return `
+                  <button onclick="selectCourse('${c.id}')" class="duo-card p-3.5 flex items-center justify-between ${active ? 'is-selected' : ''}">
+                    <div class="flex items-center gap-3">
+                      <span class="text-3xl">${c.flag}</span>
+                      <div class="text-left">
+                        <div class="font-black text-base">${c.name}</div>
+                        <div class="text-xs font-bold text-[var(--muted-foreground)]">${c.native} · ${countCourseDone(c)}/${countCourseTotal(c)} done</div>
+                      </div>
+                    </div>
+                    ${active ? `<span class="text-xs font-black px-2.5 py-1 rounded-full text-white" style="background:var(--duo-blue)">Active</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectCourse(courseId) {
+      if (!COURSES[courseId]) return;
+      state.currentCourse = courseId;
+      state.activeTab = 'learn';
+      SFX.tap();
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`Switched to ${COURSES[courseId].flag} ${COURSES[courseId].name}!`, 'info');
+    }
+
+    function openGuidebook(unitId) {
+      const course = getCourse();
+      const unit = course.units.find(u => u.id === unitId);
+      if (!unit) return;
+      SFX.tap();
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-lg shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
+              <div>
+                <div class="text-xs font-black uppercase tracking-wider" style="color:${unit.color}">Unit ${unit.number} Guidebook</div>
+                <h2 class="text-xl font-black">${unit.title}</h2>
+              </div>
+              <button onclick="closeModal()" class="text-xl font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2">✕</button>
+            </div>
+
+            <div class="px-6 py-4 space-y-4 overflow-y-auto flex-1">
+              <div class="rounded-2xl p-4 border-2 border-[var(--border)] bg-[var(--background)] space-y-1.5">
+                <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-blue)">💡 Key Tip</div>
+                <p class="text-sm font-semibold leading-relaxed">${unit.guide.tip}</p>
+              </div>
+
+              <div class="space-y-2.5">
+                <h3 class="text-sm font-black uppercase tracking-wider text-[var(--muted-foreground)]">Key Phrases (Tap to listen)</h3>
+                ${unit.guide.phrases.map(p => `
+                  <button onclick="speakText('${escapeJs(p.target)}', '${course.locale}', 0.9, this)" class="duo-card p-3.5 w-full flex items-center justify-between gap-3 text-left">
+                    <div>
+                      <div class="font-black text-base">${p.target}</div>
+                      <div class="text-xs font-bold mt-0.5" style="color:var(--duo-blue)">${p.pron}</div>
+                      <div class="text-xs font-semibold text-[var(--muted-foreground)] mt-0.5">${p.en}</div>
+                    </div>
+                    <span class="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white" style="background:${unit.color}">${ICONS.speaker}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-[var(--border)] shrink-0 bg-[var(--card)]">
+              <button onclick="closeModal()" class="btn-3d btn-green w-full py-3 text-xs">Got it!</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openStreakModal() {
+      SFX.tap();
+      const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+            <div class="text-5xl">🔥</div>
+            <h2 class="text-2xl font-black" style="color:var(--duo-orange-dark)">${state.streak}-day streak!</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">Practice every day so your streak stays lit. You have <strong>${state.streakFreezes}</strong> Streak Freeze${state.streakFreezes===1?'':'s'} equipped.</p>
+            <div class="grid grid-cols-7 gap-1.5 pt-1">
+              ${days.map((d, i) => `
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${state.streakHistory[i] ? 'text-white' : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]'}" style="${state.streakHistory[i] ? 'background:var(--duo-orange)' : ''}">${state.streakHistory[i] ? '✓' : d}</div>
+                </div>
+              `).join('')}
+            </div>
+            <button onclick="closeModal()" class="btn-3d btn-gold w-full py-3 text-xs">Keep it up!</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openChestModal(title, gems) {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+            <div class="w-24 h-24 mx-auto anim-float">${renderOwl('cheer', state.equippedOutfit)}</div>
+            <h2 class="text-2xl font-black" style="color:var(--duo-gold-dark)">${title} Opened!</h2>
+            <div class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl font-black text-xl" style="background:var(--duo-blue-soft); color:var(--duo-blue-dark)">
+              ${ICONS.gem} +${gems} Gems
+            </div>
+            <button onclick="closeModal()" class="btn-3d btn-green w-full py-3 text-xs">Awesome!</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openOutOfHeartsModal() {
+      SFX.wrong();
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+            <div class="w-20 h-20 mx-auto">${renderOwl('sad', state.equippedOutfit)}</div>
+            <h2 class="text-xl font-black">You ran out of hearts!</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">Refill with gems or complete a quick practice session to earn a heart.</p>
+            <div class="space-y-2.5">
+              <button onclick="closeModal();buyHeartRefill()" class="btn-3d btn-outline w-full py-3 text-xs" style="color:var(--duo-blue-dark); border-color:var(--duo-blue)">Refill for ${ICONS.gem} 50</button>
+              <button onclick="closeModal();startPracticeSession()" class="btn-3d btn-green w-full py-3 text-xs">Practice to Earn +1 Heart</button>
+              <button onclick="closeModal();quitLesson()" class="btn-3d btn-outline w-full py-2.5 text-xs">No thanks</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // PROFILE CREATION, EDITING & SWITCHING MODALS
+    // =========================================================================
+    let profileDraft = null;
+
+    function openProfileModal(mode = 'create') {
+      SFX.tap();
+      const isEdit = mode === 'edit';
+      profileDraft = isEdit
+        ? {
+            mode: 'edit',
+            userName: state.userName || '',
+            handle: state.handle || '',
+            bio: state.bio || '',
+            avatarType: state.avatarType || 'owl',
+            avatarEmoji: state.avatarEmoji || '🦊',
+            avatarColor: state.avatarColor || 'green',
+            dailyGoal: state.dailyGoal || 20,
+            currentCourse: state.currentCourse || 'es'
+          }
+        : {
+            mode: 'create',
+            userName: '',
+            handle: '',
+            bio: '',
+            avatarType: 'emoji',
+            avatarEmoji: '🦊',
+            avatarColor: 'blue',
+            dailyGoal: 20,
+            currentCourse: state.currentCourse || 'ta'
+          };
+      renderProfileModal();
+    }
+
+    function renderProfileModal() {
+      if (!profileDraft) return;
+      const isEdit = profileDraft.mode === 'edit';
+      const previewObj = { ...profileDraft, equippedOutfit: isEdit ? state.equippedOutfit : 'classic' };
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-lg shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
+              <div>
+                <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-blue)">${isEdit ? 'Edit Learner' : 'Welcome to lingo'}</div>
+                <h2 class="text-xl font-black">${isEdit ? 'Edit your profile' : 'Create a profile'}</h2>
+              </div>
+              <button onclick="closeModal()" class="text-xl font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2">✕</button>
+            </div>
+
+            <div class="px-6 py-4 space-y-5 overflow-y-auto flex-1">
+              <!-- Live Avatar Preview -->
+              <div class="flex items-center gap-4">
+                <div id="draft-avatar-preview">${renderAvatar(previewObj, 'w-20 h-20', 'text-4xl')}</div>
+                <div class="space-y-2 flex-1 min-w-0">
+                  <div class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Avatar Style</div>
+                  <div class="flex gap-2">
+                    <button type="button" onclick="profileDraft.avatarType='owl';renderProfileModal()" class="duo-card px-3 py-1.5 text-xs font-extrabold ${profileDraft.avatarType==='owl'?'is-selected':''}">🦉 Owl Mascot</button>
+                    <button type="button" onclick="profileDraft.avatarType='emoji';renderProfileModal()" class="duo-card px-3 py-1.5 text-xs font-extrabold ${profileDraft.avatarType==='emoji'?'is-selected':''}">😊 Emoji</button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${AVATAR_COLORS.map(c => `
+                      <button type="button" onclick="profileDraft.avatarColor='${c.id}';renderProfileModal()" title="${c.name}" class="w-6 h-6 rounded-full cursor-pointer transition ${profileDraft.avatarColor===c.id ? 'ring-2 ring-offset-2 ring-[var(--foreground)] scale-110' : 'opacity-80 hover:opacity-100'}" style="background:${c.hex}"></button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              ${profileDraft.avatarType === 'emoji' ? `
+              <div class="space-y-1.5">
+                <label class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Choose Emoji</label>
+                <div class="grid grid-cols-6 gap-2">
+                  ${AVATAR_EMOJIS.map(em => `
+                    <button type="button" onclick="profileDraft.avatarEmoji='${em}';renderProfileModal()" class="duo-card py-2 text-2xl text-center ${profileDraft.avatarEmoji===em?'is-selected':''}">${em}</button>
+                  `).join('')}
+                </div>
+              </div>` : ''}
+
+              <!-- Name & Handle -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <label for="pf-name" class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Display Name *</label>
+                  <input id="pf-name" type="text" maxlength="28" placeholder="e.g. Priya Sharma" value="${escapeHtml(profileDraft.userName)}"
+                    oninput="profileDraft.userName=this.value"
+                    class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+                </div>
+                <div class="space-y-1">
+                  <label for="pf-handle" class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Username</label>
+                  <input id="pf-handle" type="text" maxlength="20" placeholder="@priya" value="${escapeHtml(profileDraft.handle)}"
+                    oninput="profileDraft.handle=this.value"
+                    class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+                </div>
+              </div>
+
+              <!-- Motto / Bio -->
+              <div class="space-y-1">
+                <label for="pf-bio" class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Learning Motto (optional)</label>
+                <input id="pf-bio" type="text" maxlength="80" placeholder="e.g. Speaking Tamil & Spanish by summer!" value="${escapeHtml(profileDraft.bio)}"
+                  oninput="profileDraft.bio=this.value"
+                  class="w-full rounded-xl border-2 border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:border-[var(--duo-blue)]" />
+              </div>
+
+              <!-- Starting Language (only on create) -->
+              ${!isEdit ? `
+              <div class="space-y-1.5">
+                <label class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">I want to learn</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  ${Object.values(COURSES).map(c => `
+                    <button type="button" onclick="profileDraft.currentCourse='${c.id}';renderProfileModal()" class="duo-card p-2.5 flex items-center gap-2 text-left ${profileDraft.currentCourse===c.id?'is-selected':''}">
+                      <span class="text-xl">${c.flag}</span>
+                      <div class="min-w-0">
+                        <div class="font-black text-xs truncate">${c.name}</div>
+                        <div class="text-[12px] text-[var(--muted-foreground)] font-bold truncate">${c.native}</div>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>` : ''}
+
+              <!-- Daily Goal -->
+              <div class="space-y-1.5">
+                <label class="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">Daily XP Goal</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  ${DAILY_GOALS.map(g => `
+                    <button type="button" onclick="profileDraft.dailyGoal=${g.xp};renderProfileModal()" class="duo-card p-2.5 text-center ${profileDraft.dailyGoal===g.xp?'is-selected':''}">
+                      <div class="font-black text-xs">${g.label}</div>
+                      <div class="text-[12px] font-bold text-[var(--muted-foreground)]">${g.xp} XP</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-[var(--border)] shrink-0 bg-[var(--card)] flex gap-2.5">
+              <button onclick="closeModal()" class="btn-3d btn-outline px-5 py-3 text-xs">Cancel</button>
+              <button onclick="saveProfileForm()" class="btn-3d btn-green flex-1 py-3 text-xs">${isEdit ? 'Save Changes' : 'Create Profile'}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveProfileForm() {
+      if (!profileDraft) return;
+      const cleanName = (profileDraft.userName || '').trim();
+      if (!cleanName) {
+        SFX.wrong();
+        showToast('Please enter a display name!', 'red');
+        const inp = document.getElementById('pf-name');
+        if (inp) inp.focus();
+        return;
+      }
+      let cleanHandle = (profileDraft.handle || '').trim();
+      if (!cleanHandle) cleanHandle = '@' + cleanName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
+      if (!cleanHandle.startsWith('@')) cleanHandle = '@' + cleanHandle;
+      cleanHandle = cleanHandle.replace(/\s+/g, '');
+
+      if (profileDraft.mode === 'edit') {
+        state.userName = cleanName;
+        state.handle = cleanHandle;
+        state.bio = (profileDraft.bio || '').trim();
+        state.avatarType = profileDraft.avatarType;
+        state.avatarEmoji = profileDraft.avatarEmoji;
+        state.avatarColor = profileDraft.avatarColor;
+        state.dailyGoal = profileDraft.dailyGoal;
+        state.profileCreated = true;
+        saveState();
+        SFX.buy();
+        closeModal();
+        renderAll();
+        showToast('Profile updated!', 'green');
+      } else {
+        // Creating a brand new profile!
+        // If current default profile hasn't been customized and user has only 1 starter profile, update vs add:
+        const newId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const newProfile = createDefaultState({
+          id: newId,
+          userName: cleanName,
+          handle: cleanHandle,
+          bio: (profileDraft.bio || '').trim() || `Learning ${COURSES[profileDraft.currentCourse]?.name || 'a new language'}!`,
+          avatarType: profileDraft.avatarType,
+          avatarEmoji: profileDraft.avatarEmoji,
+          avatarColor: profileDraft.avatarColor,
+          dailyGoal: profileDraft.dailyGoal,
+          currentCourse: profileDraft.currentCourse,
+          profileCreated: true,
+          hideProfileBanner: true,
+          streak: 1,
+          streakHistory: [false, false, false, false, false, false, false],
+          xp: 0,
+          weeklyXp: 0,
+          gems: 150,
+          hearts: 5,
+          activeTab: 'learn'
+        });
+        saveState();
+        profileStore.profiles[newId] = newProfile;
+        profileStore.activeProfileId = newId;
+        state = newProfile;
+        saveState();
+        SFX.fanfare();
+        fireConfetti();
+        closeModal();
+        renderAll();
+        showToast(`Welcome, ${cleanName}! Ready to learn ${COURSES[state.currentCourse].name}?`, 'green');
+      }
+      profileDraft = null;
+    }
+
+    function openSwitchProfileModal() {
+      SFX.tap();
+      const profiles = Object.values(profileStore.profiles);
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+            <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--border)] shrink-0">
+              <h2 class="text-xl font-black">Switch Profile</h2>
+              <button onclick="closeModal()" class="text-xl font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-2">✕</button>
+            </div>
+            <div class="px-6 py-4 space-y-2.5 overflow-y-auto flex-1">
+              ${profiles.map(p => {
+                const active = p.id === state.id;
+                const c = COURSES[p.currentCourse] || COURSES.es;
+                return `
+                  <button onclick="switchProfile('${p.id}')" class="duo-card w-full p-3 flex items-center gap-3 text-left ${active ? 'is-selected' : ''}">
+                    ${renderAvatar(p, 'w-11 h-11', 'text-xl')}
+                    <div class="min-w-0 flex-1">
+                      <div class="font-black text-sm truncate">${escapeHtml(p.userName)}</div>
+                      <div class="text-xs font-bold text-[var(--muted-foreground)] truncate">${c.flag} ${c.name} · ${p.xp || 0} XP · 🔥 ${p.streak || 0}</div>
+                    </div>
+                    ${active ? `<span class="text-xs font-black px-2 py-0.5 rounded-full text-white" style="background:var(--duo-blue)">Active</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="px-6 py-4 border-t border-[var(--border)] shrink-0 flex gap-2">
+              <button onclick="openProfileModal('create')" class="btn-3d btn-green flex-1 py-2.5 text-xs">+ Create New Profile</button>
+              <button onclick="closeModal();setTab('profile')" class="btn-3d btn-outline px-4 py-2.5 text-xs">Manage</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmDeleteProfile() {
+      if (Object.keys(profileStore.profiles).length <= 1) return;
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+            <h2 class="text-xl font-black">Delete "${escapeHtml(state.userName)}"?</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">This permanently removes this profile and its progress from this browser.</p>
+            <div class="flex gap-2.5">
+              <button onclick="closeModal()" class="btn-3d btn-outline flex-1 py-2.5 text-xs">Cancel</button>
+              <button onclick="doDeleteProfile()" class="btn-3d btn-red flex-1 py-2.5 text-xs">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function doDeleteProfile() {
+      const ids = Object.keys(profileStore.profiles);
+      if (ids.length <= 1) return;
+      const oldId = state.id;
+      delete profileStore.profiles[oldId];
+      const nextId = Object.keys(profileStore.profiles)[0];
+      profileStore.activeProfileId = nextId;
+      state = profileStore.profiles[nextId];
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`Profile removed. Switched to ${state.userName}.`, 'info');
+    }
+
+    function confirmResetProgress() {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+            <h2 class="text-xl font-black">Reset progress for ${escapeHtml(state.userName)}?</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">This clears completed lessons, XP, streak, gems, and outfits while keeping your profile name & avatar.</p>
+            <div class="flex gap-2.5">
+              <button onclick="closeModal()" class="btn-3d btn-outline flex-1 py-2.5 text-xs">Cancel</button>
+              <button onclick="doResetProgress()" class="btn-3d btn-red flex-1 py-2.5 text-xs">Reset</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function doResetProgress() {
+      state = createDefaultState({
+        id: state.id,
+        userName: state.userName,
+        handle: state.handle,
+        bio: state.bio,
+        avatarType: state.avatarType,
+        avatarEmoji: state.avatarEmoji,
+        avatarColor: state.avatarColor,
+        joinedDate: state.joinedDate,
+        profileCreated: state.profileCreated,
+        hideProfileBanner: state.hideProfileBanner,
+        dailyGoal: state.dailyGoal,
+        currentCourse: state.currentCourse,
+        muted: state.muted,
+        voiceEnabled: state.voiceEnabled,
+        activeTab: 'learn'
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('Progress reset to start fresh.', 'info');
+    }
+
+    // =========================================================================
+    // INTERACTIVE LESSON ENGINE
+    // =========================================================================
+    let lessonState = null;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function normalizeText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[¿¡.,!?'"’]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function escapeJs(s) {
+      return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
+    }
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function startLesson(node, color, locale, mode = 'lesson') {
+      SFX.tap();
+      lessonState = {
+        mode,
+        nodeId: node.id,
+        title: node.title,
+        xpReward: node.xp || 15,
+        color: color || '#58CC02',
+        locale: locale || getCourse().locale,
+        queue: node.exercises.map(ex => ({ ...ex, _isRetry: false })),
+        totalInitial: node.exercises.length,
+        completedCount: 0,
+        correctFirstTry: 0,
+        attempts: 0,
+        combo: 0,
+        maxCombo: 0,
+        startedAt: Date.now(),
+        feedback: null, // null | { ok, message, solution }
+        // Per-question transient inputs
+        selectedOption: null,
+        wordBankPicked: [], // indices into shuffled bank
+        bankOrder: [],
+        pairLeft: [],
+        pairRight: [],
+        pairSelectedLeft: null,
+        pairSelectedRight: null,
+        pairMatched: [], // keys matched
+        typedValue: ''
+      };
+      prepareCurrentExercise();
+      document.getElementById('lesson-overlay').classList.remove('hidden');
+      renderLesson();
+    }
+
+    function startPracticeSession() {
+      const course = getCourse();
+      const pool = course.units.flatMap(u => u.nodes.filter(n => n.exercises).flatMap(n => n.exercises));
+      const picked = shuffle(pool).slice(0, 4);
+      startLesson({ id: 'practice', title: 'Rapid Practice', xp: 10, exercises: picked }, '#1CB0F6', course.locale, 'practice');
+    }
+
+    function startMistakesSession() {
+      if (state.mistakes.length === 0) { startPracticeSession(); return; }
+      const course = getCourse();
+      const items = state.mistakes.slice(0, 5).map(m => m.ex);
+      startLesson({ id: 'mistakes', title: 'Mistake Review', xp: 15, exercises: items }, '#FF4B4B', course.locale, 'mistakes');
+    }
+
+    function prepareCurrentExercise() {
+      if (!lessonState || lessonState.queue.length === 0) return;
+      const ex = lessonState.queue[0];
+      lessonState.feedback = null;
+      lessonState.selectedOption = null;
+      lessonState.wordBankPicked = [];
+      lessonState.typedValue = '';
+      lessonState.pairSelectedLeft = null;
+      lessonState.pairSelectedRight = null;
+      lessonState.pairMatched = [];
+
+      if (ex.kind === 'mcq' || ex.kind === 'blank') {
+        lessonState.bankOrder = shuffle(ex.options);
+      } else if (ex.kind === 'wordbank' || ex.kind === 'listen') {
+        lessonState.bankOrder = shuffle(ex.bank);
+      } else if (ex.kind === 'pairs') {
+        lessonState.pairLeft = shuffle(ex.pairs.map((p, i) => ({ id: i, text: p[0] })));
+        lessonState.pairRight = shuffle(ex.pairs.map((p, i) => ({ id: i, text: p[1] })));
+      }
+    }
+
+    function renderLessonBar() {
+      const bar = document.getElementById('lesson-top-bar');
+      if (!bar || !lessonState) return;
+      const pct = Math.min(100, Math.round((lessonState.completedCount / Math.max(1, lessonState.totalInitial)) * 100));
+      bar.innerHTML = `
+        <button onclick="confirmQuitLesson()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-black text-2xl leading-none cursor-pointer px-1" aria-label="Close lesson">✕</button>
+        <div class="progress-track flex-1">
+          <div class="progress-fill" style="width:${pct}%; background:${lessonState.combo >= 3 ? 'var(--duo-gold)' : 'var(--duo-green)'}"></div>
+        </div>
+        <button onclick="toggleSound()" class="p-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] cursor-pointer" title="Toggle sound">
+          ${state.muted ? ICONS.soundOff : ICONS.soundOn}
+        </button>
+        <div class="flex items-center gap-1 font-black text-base tabular-nums" style="color:var(--duo-red)">
+          ${ICONS.heart}<span>${lessonState.mode === 'practice' ? '∞' : state.hearts}</span>
+        </div>
+      `;
+    }
+
+    function renderLesson() {
+      const overlay = document.getElementById('lesson-overlay');
+      if (!lessonState) { overlay.classList.add('hidden'); return; }
+
+      // Finished!
+      if (lessonState.queue.length === 0) {
+        renderLessonComplete(overlay);
+        return;
+      }
+
+      const ex = lessonState.queue[0];
+      const course = getCourse();
+      let bodyHtml = '';
+
+      if (ex._isRetry) {
+        bodyHtml += `<div class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full mb-3" style="background:var(--duo-orange); color:#fff;">🔄 Let's review this one</div>`;
+      }
+
+      if (lessonState.combo >= 3 && !lessonState.feedback) {
+        bodyHtml += `<div class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full mb-3 ml-1" style="background:var(--duo-gold-soft); color:var(--duo-gold-dark);">🔥 ${lessonState.combo} in a row!</div>`;
+      }
+
+      bodyHtml += `<h1 class="text-2xl sm:text-3xl font-black mb-5 leading-tight">${escapeHtml(ex.prompt)}</h1>`;
+
+      // Target prompt bubble with owl & audio
+      if (ex.kind === 'mcq' || ex.kind === 'wordbank' || ex.kind === 'type') {
+        const showInlineAudio = ex.audio && ex.kind !== 'type';
+        bodyHtml += `
+          <div class="flex items-center gap-4 mb-6">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0">${renderOwl(lessonState.feedback ? (lessonState.feedback.ok ? 'cheer' : 'sad') : 'think', state.equippedOutfit)}</div>
+            <div class="relative bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl px-4 py-3 flex items-center gap-3 max-w-md shadow-sm">
+              ${showInlineAudio ? `
+                <button id="ex-audio-btn" onclick="speakText('${escapeJs(ex.audio)}', '${lessonState.locale}', 0.92, this)" class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 cursor-pointer" style="background:var(--duo-blue); box-shadow:0 3px 0 var(--duo-blue-dark)" aria-label="Listen">
+                  <div class="flex items-center gap-0.5"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                </button>` : ''}
+              <span class="text-lg sm:text-xl font-extrabold">${escapeHtml(ex.target)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // Exercise-specific UI
+      if (ex.kind === 'mcq') {
+        bodyHtml += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${lessonState.bankOrder.map((opt, idx) => {
+              const selected = lessonState.selectedOption === opt;
+              let cls = '';
+              if (lessonState.feedback) {
+                if (opt === ex.answer) cls = 'is-correct';
+                else if (selected) cls = 'is-wrong';
+                else cls = 'is-disabled';
+              } else if (selected) cls = 'is-selected';
+              return `
+                <button onclick="selectOption('${escapeJs(opt)}', ${ex.optionAudio ? 'true' : 'false'})" class="duo-card p-4 flex items-center gap-3 text-left ${cls}" ${lessonState.feedback ? 'disabled' : ''}>
+                  <span class="w-7 h-7 rounded-lg border-2 border-[var(--border)] flex items-center justify-center text-xs font-black text-[var(--muted-foreground)] shrink-0">${idx + 1}</span>
+                  <span class="font-extrabold text-base">${escapeHtml(opt)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (ex.kind === 'blank') {
+        const displaySentence = escapeHtml(ex.sentence).replace('_____', `<span class="inline-block min-w-[84px] text-center border-b-4 mx-1 px-2 font-black" style="border-color:var(--duo-blue); color:var(--duo-blue-dark)">${lessonState.selectedOption ? escapeHtml(lessonState.selectedOption) : '&nbsp;'}</span>`);
+        bodyHtml += `
+          <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-2xl p-5 mb-6 text-center space-y-2">
+            <div class="text-xl sm:text-2xl font-extrabold">${displaySentence}</div>
+            ${ex.hint ? `<div class="text-xs font-bold text-[var(--muted-foreground)]">Hint: ${escapeHtml(ex.hint)}</div>` : ''}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            ${lessonState.bankOrder.map((opt, idx) => {
+              const selected = lessonState.selectedOption === opt;
+              let cls = '';
+              if (lessonState.feedback) {
+                if (opt === ex.answer) cls = 'is-correct';
+                else if (selected) cls = 'is-wrong';
+                else cls = 'is-disabled';
+              } else if (selected) cls = 'is-selected';
+              return `
+                <button onclick="selectOption('${escapeJs(opt)}', false)" class="duo-card p-4 font-extrabold text-base text-center ${cls}" ${lessonState.feedback ? 'disabled' : ''}>
+                  <span class="text-xs text-[var(--muted-foreground)] mr-1.5 font-black">${idx+1}</span>${escapeHtml(opt)}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (ex.kind === 'wordbank' || ex.kind === 'listen') {
+        if (ex.kind === 'listen') {
+          bodyHtml += `
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-6">
+              <button onclick="speakText('${escapeJs(ex.audio)}', '${lessonState.locale}', 0.92, this)" class="btn-3d btn-blue px-7 py-5 rounded-3xl text-lg" aria-label="Play audio">
+                ${ICONS.speaker}<span>Play</span>
+              </button>
+              <button onclick="speakText('${escapeJs(ex.audio)}', '${lessonState.locale}', 0.6, this)" class="btn-3d btn-outline px-4 py-4 rounded-2xl text-sm" title="Slow playback">
+                🐢 <span>Slow</span>
+              </button>
+              ${ex.hint ? `<div class="w-full text-center text-xs font-bold text-[var(--muted-foreground)] mt-1">Pronunciation: <span class="font-extrabold">${escapeHtml(ex.hint)}</span></div>` : ''}
+            </div>
+          `;
+        }
+
+        bodyHtml += `
+          <!-- Answer construction line -->
+          <div class="word-bank-slot mb-6">
+            ${lessonState.wordBankPicked.length === 0
+              ? `<span class="text-sm font-bold text-[var(--muted-foreground)] px-2">Tap the words below to build your answer...</span>`
+              : lessonState.wordBankPicked.map((bankIdx, pos) => `
+                <button onclick="unpickWord(${pos})" ${lessonState.feedback ? 'disabled' : ''} class="duo-card px-4 py-2.5 font-extrabold text-base">${escapeHtml(lessonState.bankOrder[bankIdx])}</button>
+              `).join('')}
+          </div>
+          <!-- Word bank choices -->
+          <div class="flex flex-wrap justify-center gap-2.5">
+            ${lessonState.bankOrder.map((word, bankIdx) => {
+              const used = lessonState.wordBankPicked.includes(bankIdx);
+              return `
+                <button onclick="pickWord(${bankIdx})" ${used || lessonState.feedback ? 'disabled' : ''} class="duo-card px-4 py-2.5 font-extrabold text-base ${used ? 'tile-placeholder' : ''}">
+                  ${escapeHtml(word)}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (ex.kind === 'pairs') {
+        bodyHtml += `
+          <div class="grid grid-cols-2 gap-3.5 sm:gap-5 max-w-lg mx-auto">
+            <div class="flex flex-col gap-3">
+              ${lessonState.pairLeft.map(item => {
+                const matched = lessonState.pairMatched.includes(item.id);
+                const selected = lessonState.pairSelectedLeft === item.id;
+                return `<button onclick="clickPair('left', ${item.id}, '${escapeJs(item.text)}')" ${matched ? 'disabled' : ''} class="duo-card p-3.5 sm:p-4 font-extrabold text-sm sm:text-base text-center ${matched ? 'is-disabled' : selected ? 'is-selected' : ''}" id="pair-l-${item.id}">${escapeHtml(item.text)}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex flex-col gap-3">
+              ${lessonState.pairRight.map(item => {
+                const matched = lessonState.pairMatched.includes(item.id);
+                const selected = lessonState.pairSelectedRight === item.id;
+                return `<button onclick="clickPair('right', ${item.id}, '${escapeJs(item.text)}')" ${matched ? 'disabled' : ''} class="duo-card p-3.5 sm:p-4 font-extrabold text-sm sm:text-base text-center ${matched ? 'is-disabled' : selected ? 'is-selected' : ''}" id="pair-r-${item.id}">${escapeHtml(item.text)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (ex.kind === 'type') {
+        bodyHtml += `
+          <div class="space-y-3">
+            <textarea
+              id="type-answer-input"
+              rows="2"
+              placeholder="Type your translation here..."
+              ${lessonState.feedback ? 'disabled' : ''}
+              oninput="lessonState.typedValue=this.value; updateCheckBtn()"
+              class="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] p-4 text-lg font-bold focus:outline-none focus:border-[var(--duo-blue)] resize-none"
+            >${escapeHtml(lessonState.typedValue)}</textarea>
+            ${course.accents && course.accents.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${course.accents.map(ch => `
+                  <button onclick="insertAccent('${ch}')" ${lessonState.feedback ? 'disabled' : ''} class="duo-card px-3 py-1.5 text-sm font-black">${ch}</button>
+                `).join('')}
+              </div>` : ''}
+          </div>
+        `;
+      }
+
+      // Can check?
+      const canCheck = isCurrentAnswerReady(ex);
+      const fb = lessonState.feedback;
+
+      overlay.innerHTML = `
+        <!-- Top Bar -->
+        <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-4" id="lesson-top-bar"></div>
+
+        <!-- Exercise Area -->
+        <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 flex items-center justify-center">
+          <div class="w-full max-w-2xl anim-slide-up">${bodyHtml}</div>
+        </div>
+
+        <!-- Bottom Feedback Dock -->
+        <div class="w-full ${fb ? (fb.ok ? 'feedback-bar-correct' : 'feedback-bar-wrong') : 'feedback-bar-idle'} py-5 px-4 sm:px-6">
+          <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            ${fb ? `
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm" style="color:${fb.ok ? 'var(--duo-green)' : 'var(--duo-red)'}">
+                  ${fb.ok ? ICONS.check : `<span class="text-3xl font-black">✕</span>`}
+                </div>
+                <div>
+                  <div class="text-xl font-black" style="color:${fb.ok ? 'var(--duo-green-dark)' : 'var(--duo-red-dark)'}">${escapeHtml(fb.message)}</div>
+                  ${fb.solution ? `<div class="text-sm font-bold mt-0.5">Correct answer: <span class="font-black">${escapeHtml(fb.solution)}</span></div>` : ''}
+                  ${fb.note ? `<div class="text-xs font-bold mt-0.5 opacity-85">${escapeHtml(fb.note)}</div>` : ''}
+                </div>
+              </div>
+              <button id="lesson-continue-btn" onclick="nextExercise()" class="btn-3d ${fb.ok ? 'btn-green' : 'btn-red'} px-10 py-3.5 text-sm sm:min-w-[170px]">Continue</button>
+            ` : `
+              <button onclick="skipExercise()" class="btn-3d btn-outline px-6 py-3.5 text-sm hidden sm:inline-flex">Skip</button>
+              <button id="lesson-check-btn" onclick="checkAnswer()" ${canCheck ? '' : 'disabled'} class="btn-3d btn-green px-10 py-3.5 text-sm sm:min-w-[170px]">Check</button>
+            `}
+          </div>
+        </div>
+      `;
+
+      renderLessonBar();
+
+      // Auto-focus typing input
+      if (ex.kind === 'type' && !lessonState.feedback) {
+        setTimeout(() => {
+          const inp = document.getElementById('type-answer-input');
+          if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        }, 40);
+      }
+    }
+
+    function isCurrentAnswerReady(ex) {
+      if (!ex) return false;
+      if (ex.kind === 'mcq' || ex.kind === 'blank') return !!lessonState.selectedOption;
+      if (ex.kind === 'wordbank' || ex.kind === 'listen') return lessonState.wordBankPicked.length > 0;
+      if (ex.kind === 'pairs') return lessonState.pairMatched.length === ex.pairs.length;
+      if (ex.kind === 'type') return lessonState.typedValue.trim().length > 0;
+      return false;
+    }
+
+    function updateCheckBtn() {
+      const btn = document.getElementById('lesson-check-btn');
+      if (btn && lessonState && lessonState.queue[0]) {
+        btn.disabled = !isCurrentAnswerReady(lessonState.queue[0]);
+      }
+    }
+
+    function selectOption(opt, speakIt) {
+      if (!lessonState || lessonState.feedback) return;
+      SFX.tap();
+      lessonState.selectedOption = opt;
+      if (speakIt) speakText(opt, lessonState.locale, 0.92);
+      renderLesson();
+    }
+
+    function pickWord(bankIdx) {
+      if (!lessonState || lessonState.feedback) return;
+      if (lessonState.wordBankPicked.includes(bankIdx)) return;
+      SFX.tap();
+      lessonState.wordBankPicked.push(bankIdx);
+      renderLesson();
+    }
+
+    function unpickWord(pos) {
+      if (!lessonState || lessonState.feedback) return;
+      SFX.tap();
+      lessonState.wordBankPicked.splice(pos, 1);
+      renderLesson();
+    }
+
+    function insertAccent(ch) {
+      if (!lessonState || lessonState.feedback) return;
+      SFX.tap();
+      lessonState.typedValue += ch;
+      renderLesson();
+    }
+
+    function clickPair(side, id, text) {
+      if (!lessonState || lessonState.feedback) return;
+      if (lessonState.pairMatched.includes(id)) return;
+      if (side === 'left') {
+        lessonState.pairSelectedLeft = id;
+        speakText(text, lessonState.locale, 0.95);
+      } else {
+        lessonState.pairSelectedRight = id;
+        SFX.tap();
+      }
+
+      if (lessonState.pairSelectedLeft !== null && lessonState.pairSelectedRight !== null) {
+        const lId = lessonState.pairSelectedLeft;
+        const rId = lessonState.pairSelectedRight;
+        if (lId === rId) {
+          SFX.match();
+          lessonState.pairMatched.push(lId);
+          lessonState.pairSelectedLeft = null;
+          lessonState.pairSelectedRight = null;
+          renderLesson();
+          // Auto-pass when all pairs matched!
+          const ex = lessonState.queue[0];
+          if (lessonState.pairMatched.length === ex.pairs.length) {
+            setTimeout(() => { if (lessonState && !lessonState.feedback) checkAnswer(); }, 180);
+          }
+          return;
+        } else {
+          SFX.wrong();
+          renderLesson();
+          const lEl = document.getElementById(`pair-l-${lId}`);
+          const rEl = document.getElementById(`pair-r-${rId}`);
+          if (lEl) { lEl.classList.add('is-wrong', 'anim-shake'); }
+          if (rEl) { rEl.classList.add('is-wrong', 'anim-shake'); }
+          setTimeout(() => {
+            if (!lessonState) return;
+            lessonState.pairSelectedLeft = null;
+            lessonState.pairSelectedRight = null;
+            renderLesson();
+          }, 420);
+          return;
+        }
+      }
+      renderLesson();
+    }
+
+    function checkAnswer() {
+      if (!lessonState || lessonState.feedback) return;
+      const ex = lessonState.queue[0];
+      if (!isCurrentAnswerReady(ex)) return;
+
+      let ok = false;
+      let solution = '';
+      let note = '';
+
+      if (ex.kind === 'mcq' || ex.kind === 'blank') {
+        ok = lessonState.selectedOption === ex.answer;
+        solution = ex.answer;
+      } else if (ex.kind === 'wordbank' || ex.kind === 'listen') {
+        const built = lessonState.wordBankPicked.map(i => lessonState.bankOrder[i]).join(' ');
+        const target = ex.answer.join(' ');
+        ok = normalizeText(built) === normalizeText(target);
+        solution = target;
+      } else if (ex.kind === 'pairs') {
+        ok = lessonState.pairMatched.length === ex.pairs.length;
+      } else if (ex.kind === 'type') {
+        const userRaw = lessonState.typedValue.trim().toLowerCase();
+        const userNorm = normalizeText(lessonState.typedValue);
+        const accepted = ex.accepted || [ex.answer];
+        ok = accepted.some(a => normalizeText(a) === userNorm);
+        if (ok && userRaw !== ex.answer.toLowerCase() && ex.answer.match(/[áéíóúñü¿¡çéèê]/)) {
+          note = `Pay attention to accents: "${ex.answer}"`;
+        }
+        solution = ex.answer;
+      }
+
+      lessonState.attempts += 1;
+
+      if (ok) {
+        lessonState.combo += 1;
+        lessonState.maxCombo = Math.max(lessonState.maxCombo, lessonState.combo);
+        if (!ex._isRetry) lessonState.correctFirstTry += 1;
+        SFX.correct(lessonState.combo);
+        updateQuestProgress('q_combo', lessonState.combo, true);
+        lessonState.feedback = {
+          ok: true,
+          message: PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)],
+          solution: '',
+          note
+        };
+        // Remove from mistakes if in mistakes review
+        if (lessonState.mode === 'mistakes') {
+          state.mistakes = state.mistakes.filter(m => m.ex.prompt !== ex.prompt || m.ex.target !== ex.target);
+        }
+      } else {
+        lessonState.combo = 0;
+        SFX.wrong();
+        if (lessonState.mode !== 'practice' && state.hearts > 0) {
+          state.hearts = Math.max(0, state.hearts - 1);
+          saveState();
+        }
+        // Save to global mistakes bank
+        const exists = state.mistakes.some(m => m.ex.prompt === ex.prompt && m.ex.target === ex.target);
+        if (!exists) state.mistakes.push({ courseId: state.currentCourse, ex: { ...ex } });
+        saveState();
+        lessonState.feedback = {
+          ok: false,
+          message: 'Oops, not quite!',
+          solution
+        };
+      }
+      renderLesson();
+    }
+
+    function skipExercise() {
+      if (!lessonState || lessonState.feedback) return;
+      const ex = lessonState.queue[0];
+      lessonState.combo = 0;
+      SFX.wrong();
+      lessonState.feedback = {
+        ok: false,
+        message: 'Skipped — we’ll bring it back!',
+        solution: Array.isArray(ex.answer) ? ex.answer.join(' ') : (ex.answer || '')
+      };
+      renderLesson();
+    }
+
+    function nextExercise() {
+      if (!lessonState || !lessonState.feedback) return;
+      const ex = lessonState.queue.shift();
+      if (lessonState.feedback.ok) {
+        lessonState.completedCount += 1;
+      } else {
+        if (state.hearts <= 0 && lessonState.mode !== 'practice') {
+          openOutOfHeartsModal();
+          return;
+        }
+        // Re-queue at end
+        ex._isRetry = true;
+        lessonState.queue.push(ex);
+      }
+      prepareCurrentExercise();
+      renderLesson();
+    }
+
+    function confirmQuitLesson() {
+      SFX.tap();
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+          <div class="anim-pop bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+            <div class="w-20 h-20 mx-auto">${renderOwl('sad', state.equippedOutfit)}</div>
+            <h2 class="text-xl font-black">Wait, don’t go!</h2>
+            <p class="text-sm font-semibold text-[var(--muted-foreground)]">You’ll lose your progress for this session if you quit now.</p>
+            <div class="space-y-2.5">
+              <button onclick="closeModal()" class="btn-3d btn-blue w-full py-3 text-xs">Keep Learning</button>
+              <button onclick="closeModal();quitLesson()" class="btn-3d btn-outline w-full py-2.5 text-xs" style="color:var(--duo-red)">End Session</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function quitLesson() {
+      lessonState = null;
+      document.getElementById('lesson-overlay').classList.add('hidden');
+      renderAll();
+    }
+
+    function updateQuestProgress(qId, value, isMax = false) {
+      const q = state.quests.find(x => x.id === qId);
+      if (!q) return;
+      if (isMax) q.progress = Math.max(q.progress, value);
+      else q.progress += value;
+    }
+
+    function renderLessonComplete(overlay) {
+      SFX.fanfare();
+      fireConfetti();
+      const elapsedSec = Math.max(10, Math.round((Date.now() - lessonState.startedAt) / 1000));
+      const accuracy = Math.min(100, Math.round((lessonState.correctFirstTry / Math.max(1, lessonState.totalInitial)) * 100));
+      const comboBonus = lessonState.maxCombo >= 3 ? 5 : 0;
+      const baseXp = lessonState.xpReward + comboBonus;
+      const finalXp = isDoubleXpActive() ? baseXp * 2 : baseXp;
+      const earnedGems = accuracy === 100 ? 15 : 10;
+
+      // Update global state once
+      if (!lessonState._awarded) {
+        lessonState._awarded = true;
+        state.xp += finalXp;
+        state.weeklyXp += finalXp;
+        const todayKey = getTodayStr();
+        if (state.dailyDate !== todayKey) { state.dailyDate = todayKey; state.dailyXp = 0; }
+        state.dailyXp = (state.dailyXp || 0) + finalXp;
+        state.gems += earnedGems;
+        state.totalLessonsCompleted += 1;
+        if (accuracy === 100) state.perfectLessons += 1;
+
+        if (lessonState.mode === 'lesson' && lessonState.nodeId) {
+          state.completedNodes[lessonState.nodeId] = (state.completedNodes[lessonState.nodeId] || 0) + 1;
+        } else {
+          state.hearts = Math.min(state.maxHearts, state.hearts + 1);
+        }
+
+        // Update streak if first time today
+        const today = getTodayStr();
+        if (state.lastPracticeDate !== today) {
+          state.lastPracticeDate = today;
+          state.streak += 1;
+          state.streakHistory[6] = true;
+        }
+
+        updateQuestProgress('q_xp', finalXp, false);
+        updateQuestProgress('q_lessons', 1, false);
+        saveState();
+      }
+
+      const mm = Math.floor(elapsedSec / 60);
+      const ss = String(elapsedSec % 60).padStart(2, '0');
+
+      overlay.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center px-6 py-8 text-center max-w-lg mx-auto w-full space-y-6 anim-pop">
+          <div class="w-36 h-36 anim-float">${renderOwl('cheer', state.equippedOutfit)}</div>
+          <div>
+            <h1 class="text-3xl font-black" style="color:var(--duo-gold-dark)">Lesson complete!</h1>
+            <p class="text-sm font-bold text-[var(--muted-foreground)] mt-1">
+              ${lessonState.mode === 'practice' || lessonState.mode === 'mistakes' ? 'You earned +1 Heart & bonus gems!' : `You conquered ${escapeHtml(lessonState.title)}!`}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 w-full">
+            <div class="rounded-2xl border-2 p-3" style="border-color:var(--duo-gold); background:var(--duo-gold-soft)">
+              <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-gold-dark)">Total XP</div>
+              <div class="text-2xl font-black mt-1 tabular-nums" style="color:var(--duo-gold-dark)">+${finalXp}</div>
+              ${isDoubleXpActive() ? `<div class="text-xs font-black" style="color:var(--duo-purple-dark)">2× BOOST</div>` : ''}
+            </div>
+            <div class="rounded-2xl border-2 p-3" style="border-color:var(--duo-green); background:var(--duo-green-soft)">
+              <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-green-dark)">Accuracy</div>
+              <div class="text-2xl font-black mt-1 tabular-nums" style="color:var(--duo-green-dark)">${accuracy}%</div>
+            </div>
+            <div class="rounded-2xl border-2 p-3" style="border-color:var(--duo-blue); background:var(--duo-blue-soft)">
+              <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-blue-dark)">Time</div>
+              <div class="text-2xl font-black mt-1 tabular-nums" style="color:var(--duo-blue-dark)">${mm}:${ss}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 text-sm font-black px-4 py-2 rounded-full bg-[var(--card)] border border-[var(--border)]">
+            ${ICONS.gem} <span style="color:var(--duo-blue-dark)">+${earnedGems} gems earned</span>
+          </div>
+
+          <button onclick="quitLesson()" class="btn-3d btn-green w-full py-4 text-sm">Continue</button>
+        </div>
+      `;
+    }
+
+    // Keyboard shortcuts for lessons
+    document.addEventListener('keydown', (e) => {
+      if (!lessonState || lessonState.queue.length === 0) return;
+      const ex = lessonState.queue[0];
+      if (e.key === 'Escape') {
+        confirmQuitLesson();
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (lessonState.feedback) {
+          e.preventDefault();
+          nextExercise();
+        } else if (isCurrentAnswerReady(ex)) {
+          e.preventDefault();
+          checkAnswer();
+        }
+        return;
+      }
+      if (!lessonState.feedback && (ex.kind === 'mcq' || ex.kind === 'blank') && ['1','2','3','4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (lessonState.bankOrder[idx]) {
+          selectOption(lessonState.bankOrder[idx], !!ex.optionAudio);
+        }
+      }
+    });
+
+    // Live Double XP countdown ticker
+    setInterval(() => {
+      if (isDoubleXpActive() && !lessonState) {
+        renderRightRail();
+      }
+    }, 1000);
+
+    // Boot!
+    renderAll();
+  </script>
+</body>
+</html>
