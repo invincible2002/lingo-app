@@ -2004,7 +2004,7 @@
               <div class="flex items-start justify-between gap-3">
                 <div>
                   <div class="text-xs font-black uppercase tracking-wider" style="color:var(--duo-red)">Mistake Review</div>
-                  <h2 class="text-lg font-black mt-1">${state.mistakes.length > 0 ? `${state.mistakes.length} Mistakes Waiting` : 'All Caught Up!'}</h2>
+                  <h2 class="text-lg font-black mt-1">${state.mistakes.length > 0 ? `${state.mistakes.length} Mistake${state.mistakes.length === 1 ? '' : 's'} Waiting` : 'All Caught Up!'}</h2>
                   <p class="text-xs font-semibold text-[var(--muted-foreground)] mt-1 leading-relaxed">
                     Re-practice exercises you missed earlier. Complete to earn +15 XP and +1 Heart.
                   </p>
@@ -2371,7 +2371,7 @@
               <button onclick="openProfileModal('create')" class="btn-3d btn-green px-4 py-2 text-xs">+ New Profile</button>
               <button onclick="openSwitchProfileModal()" class="btn-3d btn-outline px-4 py-2 text-xs">👥 Manage (${profileCount})</button>
               <button onclick="duplicateProfile('${state.id}')" class="btn-3d btn-outline px-3.5 py-2 text-xs">📋 Duplicate</button>
-              <button onclick="setTab('practice')" class="btn-3d btn-outline px-3.5 py-2 text-xs ml-auto">Saved Answers (${(state.answeredLog||[]).length})</button>
+              <button onclick="setTab('practice')" class="btn-3d btn-outline px-3.5 py-2 text-xs">Saved Answers (${(state.answeredLog||[]).length})</button>
             </div>
           </div>
 
